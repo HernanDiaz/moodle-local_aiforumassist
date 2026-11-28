@@ -47,6 +47,7 @@
  */
 
 namespace local_aiforumassist\extractor;
+
 /**
  * Class ipynb_extractor.
  */

@@ -29,6 +29,7 @@
  */
 
 namespace local_aiforumassist\extractor;
+
 /**
  * Class docx_extractor.
  */
