@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/aiforumassist/db" VERSION="2026100800" COMMENT="DB schema for local_aiforumassist (AI Forum Assistant).">
+<XMLDB PATH="local/aiforumassist/db" VERSION="2026112800" COMMENT="DB schema for local_aiforumassist (AI Forum Assistant).">
   <TABLES>
 
     <TABLE NAME="local_aiforumassist_course" COMMENT="Per-course configuration set by the teacher.">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="FK to {course}.id. One row per course."/>
-        <FIELD NAME="enabled" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = the assistant drafts answers in this course's active forums."/>
-        <FIELD NAME="waitminutes" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="120" SEQUENCE="false" COMMENT="Minutes to wait after a question before drafting, so the teacher or classmates can answer first."/>
+        <FIELD NAME="enabled" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = the assistant answers questions in this course's active forums."/>
+        <FIELD NAME="waitseconds" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="7200" SEQUENCE="false" COMMENT="Seconds to wait after a question before answering, so the teacher or classmates can answer first."/>
+        <FIELD NAME="review" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 = answers are drafts the teacher publishes; 0 = Tiko posts them straight away."/>
         <FIELD NAME="helplevel" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="guide" SEQUENCE="false" COMMENT="guide = only orient on graded tasks; explain = explain concepts in more detail. Graded tasks are never solved."/>
         <FIELD NAME="ainote" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = add 'Prepared with the help of AI' to the replies the teacher publishes."/>
         <FIELD NAME="reminders" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = weekly reminder of upcoming due dates."/>
@@ -35,7 +36,7 @@
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="FK to {course}.id."/>
         <FIELD NAME="forumid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="FK to {forum}.id."/>
-        <FIELD NAME="mode" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft = answers wait for the teacher. (auto arrives in v0.2.)"/>
+        <FIELD NAME="mode" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="Reserved for a per-forum mode; the course's review setting decides today."/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
       </FIELDS>
       <KEYS>
@@ -51,7 +52,7 @@
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="FK to {course}.id."/>
         <FIELD NAME="kind" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false" COMMENT="answer = drafted reply; question = needs the teacher (see reason); reminder = weekly reminder draft."/>
-        <FIELD NAME="status" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="pending" SEQUENCE="false" COMMENT="pending | published | discarded"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="pending" SEQUENCE="false" COMMENT="pending | published | discarded | autoposted (posted by Tiko without review)"/>
         <FIELD NAME="forumid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="FK to {forum}.id."/>
         <FIELD NAME="discussionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="FK to {forum_discussions}.id of the question; 0 for reminders."/>
         <FIELD NAME="postid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="FK to {forum_posts}.id of the student's question; 0 for reminders."/>
@@ -101,7 +102,7 @@
         <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="FK to {course}.id."/>
         <FIELD NAME="draftid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="FK to {local_aiforumassist_draft}.id, when there is one."/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="FK to {user}.id of the teacher who decided; 0 for calls made by the assistant in the background."/>
-        <FIELD NAME="action" TYPE="char" LENGTH="32" NOTNULL="true" SEQUENCE="false" COMMENT="answer | reminder | publish | discard"/>
+        <FIELD NAME="action" TYPE="char" LENGTH="32" NOTNULL="true" SEQUENCE="false" COMMENT="answer | reminder | publish | discard | autopost"/>
         <FIELD NAME="provider" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="AI provider that handled the call."/>
         <FIELD NAME="model" TYPE="char" LENGTH="128" NOTNULL="false" SEQUENCE="false" COMMENT="Model, when it can be known."/>
         <FIELD NAME="prompthash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="SHA-256 of the prompt."/>

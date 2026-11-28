@@ -63,12 +63,13 @@ class course_settings extends \moodleform {
             );
         }
 
-        $waits = [];
-        foreach ([0, 30, 60, 120, 360, 720, 1440] as $minutes) {
-            $waits[$minutes] = $minutes ? format_time($minutes * MINSECS) : get_string('settings_wait_none', 'local_aiforumassist');
-        }
-        $mform->addElement('select', 'waitminutes', get_string('settings_wait', 'local_aiforumassist'), $waits);
-        $mform->addHelpButton('waitminutes', 'settings_wait', 'local_aiforumassist');
+        $mform->addElement('duration', 'waitseconds', get_string('settings_wait', 'local_aiforumassist'), [
+            'units' => [1, MINSECS, HOURSECS, DAYSECS],
+        ]);
+        $mform->addHelpButton('waitseconds', 'settings_wait', 'local_aiforumassist');
+
+        $mform->addElement('advcheckbox', 'review', get_string('settings_review', 'local_aiforumassist'));
+        $mform->addHelpButton('review', 'settings_review', 'local_aiforumassist');
 
         $mform->addElement('select', 'helplevel', get_string('settings_helplevel', 'local_aiforumassist'), [
             'guide' => get_string('settings_helplevel_guide', 'local_aiforumassist'),
@@ -82,6 +83,8 @@ class course_settings extends \moodleform {
             $mform->setDefault('ainote', 1);
             $mform->freeze('ainote');
         }
+        // Tiko's own posts always carry their fixed note; this one is for replies the teacher publishes.
+        $mform->hideIf('ainote', 'review', 'notchecked');
 
         $mform->addElement('header', 'remindersheader', get_string('settings_reminders', 'local_aiforumassist'));
         $mform->addElement('advcheckbox', 'reminders', get_string('settings_reminders_enabled', 'local_aiforumassist'));
@@ -113,5 +116,22 @@ class course_settings extends \moodleform {
         }
 
         $this->add_action_buttons();
+    }
+
+    /**
+     * The waiting time must be between none and a week.
+     *
+     * @param array $data Submitted data.
+     * @param array $files Submitted files.
+     * @return array Errors by field.
+     */
+    public function validation($data, $files) {
+        $errors = parent::validation($data, $files);
+        $wait = (int) ($data['waitseconds'] ?? 0);
+        $max = \local_aiforumassist\course_config::MAX_WAIT;
+        if ($wait < 0 || $wait > $max) {
+            $errors['waitseconds'] = get_string('settings_wait_range', 'local_aiforumassist', format_time($max));
+        }
+        return $errors;
     }
 }

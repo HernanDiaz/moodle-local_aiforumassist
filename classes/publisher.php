@@ -17,7 +17,7 @@
 namespace local_aiforumassist;
 
 /**
- * Publishes in the forum what the teacher approved, and posts Tiko's automatic reminders.
+ * Publishes in the forum what the teacher approved, and posts Tiko's automatic answers and reminders.
  *
  * Posts are created through mod_forum's own functions and trigger its events, so subscriptions,
  * notifications, completion and logs behave as for any post.
@@ -36,22 +36,86 @@ class publisher {
      * @return int Id of the new post.
      */
     public static function publish_answer(\stdClass $draft, string $message, bool $note): int {
-        global $CFG, $DB, $USER;
+        global $USER;
+        [$parent, $discussion, $forum, $cm, $context] = self::reply_target($draft);
+        require_capability('mod/forum:replypost', $context);
+
+        $message .= $note ? self::note($forum->course, 'ainote') : '';
+        $postid = self::reply($parent, $discussion, $forum, $context, $draft->subject, $message, trusttext_trusted($context));
+        self::update_completion($forum, $cm);
+
+        self::decided($draft, 'published', $postid, (int) $USER->id);
+        return $postid;
+    }
+
+    /**
+     * Post an answer draft as Tiko's reply to the student's post, with the fixed note saying it is an AI
+     * (teacher review off). Tiko is the author of the post and of its events.
+     *
+     * @param \stdClass $draft Draft of kind "answer", with its message.
+     * @return int Id of the new post.
+     */
+    public static function autopost_answer(\stdClass $draft): int {
+        global $USER;
+        [$parent, $discussion, $forum, , $context] = self::reply_target($draft);
+        $message = $draft->message . self::note($forum->course, 'tikonote_answer');
+
+        $previous = $USER;
+        \core\session\manager::set_user(\core_user::get_user(tiko::user_id(), '*', MUST_EXIST));
+        try {
+            $postid = self::reply($parent, $discussion, $forum, $context, $draft->subject, $message, 0);
+        } finally {
+            \core\session\manager::set_user($previous);
+        }
+
+        self::decided($draft, 'autoposted', $postid, 0);
+        return $postid;
+    }
+
+    /**
+     * The student's post a draft answers, with its discussion, forum, course module and context.
+     *
+     * @param \stdClass $draft The draft.
+     * @return array{0: \stdClass, 1: \stdClass, 2: \stdClass, 3: \stdClass, 4: \context_module}
+     */
+    private static function reply_target(\stdClass $draft): array {
+        global $CFG, $DB;
         require_once($CFG->dirroot . '/mod/forum/lib.php');
         $parent = $DB->get_record('forum_posts', ['id' => $draft->postid], '*', MUST_EXIST);
         $discussion = $DB->get_record('forum_discussions', ['id' => $parent->discussion], '*', MUST_EXIST);
         $forum = $DB->get_record('forum', ['id' => $discussion->forum], '*', MUST_EXIST);
         $cm = get_coursemodule_from_instance('forum', $forum->id, $forum->course, false, MUST_EXIST);
-        $context = \context_module::instance($cm->id);
-        require_capability('mod/forum:replypost', $context);
+        return [$parent, $discussion, $forum, $cm, \context_module::instance($cm->id)];
+    }
 
+    /**
+     * Add a reply by the current user and trigger mod_forum's post_created event.
+     *
+     * @param \stdClass $parent Post replied to.
+     * @param \stdClass $discussion Its discussion.
+     * @param \stdClass $forum Its forum.
+     * @param \context_module $context Forum context.
+     * @param string $subject Subject.
+     * @param string $message Message (HTML).
+     * @param int $trust Value of messagetrust.
+     * @return int Id of the new post.
+     */
+    private static function reply(
+        \stdClass $parent,
+        \stdClass $discussion,
+        \stdClass $forum,
+        \context_module $context,
+        string $subject,
+        string $message,
+        int $trust
+    ): int {
         $post = (object) [
             'discussion' => $discussion->id,
             'parent' => $parent->id,
-            'subject' => $draft->subject,
-            'message' => $message . ($note ? self::note($forum->course, 'ainote') : ''),
+            'subject' => $subject,
+            'message' => $message,
             'messageformat' => FORMAT_HTML,
-            'messagetrust' => trusttext_trusted($context),
+            'messagetrust' => $trust,
             'itemid' => file_get_unused_draft_itemid(),
             'mailnow' => 0,
             'deleted' => 0,
@@ -66,9 +130,6 @@ class publisher {
         $event->add_record_snapshot('forum_posts', $post);
         $event->add_record_snapshot('forum_discussions', $discussion);
         $event->trigger();
-        self::update_completion($forum, $cm);
-
-        self::decided($draft, 'published', (int) $post->id, (int) $USER->id);
         return (int) $post->id;
     }
 
@@ -145,7 +206,7 @@ class publisher {
      * A small italic line for the end of a post, in the course's language.
      *
      * @param int $courseid Course.
-     * @param string $identifier String id (ainote, tikonote_reminder).
+     * @param string $identifier String id (ainote, tikonote_answer, tikonote_reminder).
      * @return string HTML.
      */
     public static function note(int $courseid, string $identifier): string {
@@ -155,12 +216,12 @@ class publisher {
     }
 
     /**
-     * Record the teacher's decision on a draft.
+     * Record what became of a draft: the teacher's decision, or Tiko's automatic post.
      *
      * @param \stdClass $draft The draft.
-     * @param string $status published | discarded.
+     * @param string $status published | discarded | autoposted.
      * @param int $postid Published post, or 0.
-     * @param int $userid Teacher.
+     * @param int $userid Teacher, or 0 when Tiko posted it.
      */
     private static function decided(\stdClass $draft, string $status, int $postid, int $userid): void {
         global $DB;
@@ -169,7 +230,8 @@ class publisher {
             'id' => $draft->id, 'status' => $status, 'publishedpostid' => $postid, 'decidedby' => $userid,
             'timedecided' => $now, 'timemodified' => $now,
         ]);
-        audit::decision($draft, $status === 'published' ? 'publish' : 'discard', $userid);
+        $actions = ['published' => 'publish', 'discarded' => 'discard', 'autoposted' => 'autopost'];
+        audit::decision($draft, $actions[$status], $userid);
     }
 
     /**

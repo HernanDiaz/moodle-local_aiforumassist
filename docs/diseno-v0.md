@@ -54,7 +54,12 @@ Nuestro hueco: **gratuito, con cualquier proveedor del subsistema de IA de Moodl
    - **No está en los materiales, o pide resolver una tarea evaluable:** no se responde y se avisa al profesor de que hay una pregunta pendiente.
    - **No es una pregunta:** se ignora.
 7. El profesor, en el panel "Asistente IA" del curso, ve la pregunta, el borrador y las fuentes, y puede **publicar**, **editar y publicar** o **descartar**.
-8. **Modo automático (v0.2; opcional, por foro, desactivado por defecto):** la respuesta se publica sin revisión, solo si `answerable` es verdadero. El profesor puede borrarla después como cualquier mensaje. En la v0.1 todas las respuestas pasan por el profesor.
+8. **Modo automático (hecho en la v0.2):**
+   - Se activa desactivando la revisión del profesor en el curso; por defecto la revisión está activada.
+   - La respuesta se publica sin revisión solo si `answerable` es verdadero y no pide resolver una tarea evaluable.
+   - Si ya ha contestado un profesor en la discusión, la respuesta se queda en borrador.
+   - Al profesor le llega una notificación con el enlace al mensaje, y puede editarlo o borrarlo como cualquier otro.
+   - En la v0.1 todas las respuestas pasaban por el profesor.
 
 ### 3.2 Quién firma las respuestas
 
@@ -103,8 +108,9 @@ Una vez por semana, propuesta de un mensaje que abra debate sobre la sección ac
 - Instrucción institucional opcional para todas las respuestas.
 
 **Profesor, en su curso:**
-- Foros en los que actúa y modo en cada uno: desactivado o borrador (por defecto); el modo automático llega en la v0.2.
-- Tiempo de espera antes de responder (por defecto 2 horas).
+- Foros en los que actúa.
+- Revisión del profesor (v0.2): activada por defecto, de modo que las respuestas son borradores. Desactivada, las publica Tiko directamente. Es un ajuste del curso, no de cada foro: es más sencillo y no hizo falta más.
+- Tiempo de espera antes de responder: por defecto 2 horas; en la v0.2, cualquier valor entre 0 segundos y una semana. Para una demo se puede poner 1 segundo.
 - Nivel de ayuda en dudas sobre tareas: solo orientar (por defecto) o explicar con más detalle.
 - Recordatorios: activados o no, día y hora, foro y modo.
 
@@ -140,7 +146,7 @@ Extractores de archivos, sustitución de nombres, clasificación de errores del 
 | Versión | Contenido |
 |---|---|
 | **v0.1 (MVP)** | Índice de materiales, borradores de respuesta que el profesor publica con su nombre (nota de IA opcional), panel del profesor, recordatorios semanales (borrador o automático, este último firmado por Tiko), usuario Tiko con su foto, configuración, privacidad, tests |
-| v0.2 | Modo automático por foro, resumen semanal para el profesor de preguntas sin responder |
+| v0.2 | Hecho (2026-11-28): revisión del profesor opcional, con Tiko publicando directamente si se desactiva, y tiempo de espera en segundos. Pendiente: resumen semanal para el profesor de preguntas sin responder |
 | v0.3 | Dinamizar: propuestas de debate semanales |
 
 Tamaño estimado del MVP: algo menos que el MVP de AI Grader Pro, porque reutiliza buena parte de su base.

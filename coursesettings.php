@@ -70,7 +70,8 @@ if ($data = $form->get_data()) {
     $wasenabled = (bool) $config->enabled;
     course_config::save($course->id, [
         'enabled' => (int) $data->enabled,
-        'waitminutes' => (int) $data->waitminutes,
+        'waitseconds' => max(0, min(course_config::MAX_WAIT, (int) $data->waitseconds)),
+        'review' => (int) $data->review,
         'helplevel' => $data->helplevel === 'explain' ? 'explain' : 'guide',
         'ainote' => $forcenote ? 1 : (int) $data->ainote,
         'reminders' => (int) $data->reminders,

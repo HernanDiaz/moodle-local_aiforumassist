@@ -24,9 +24,12 @@ namespace local_aiforumassist;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class course_config {
+    /** Longest waiting time a teacher can choose before the assistant answers: one week. */
+    public const MAX_WAIT = WEEKSECS;
+
     /** Settings of a course that has never been configured. */
     public const DEFAULTS = [
-        'enabled' => 0, 'waitminutes' => 120, 'helplevel' => 'guide', 'ainote' => 0,
+        'enabled' => 0, 'waitseconds' => 7200, 'review' => 1, 'helplevel' => 'guide', 'ainote' => 0,
         'reminders' => 0, 'reminderforumid' => 0, 'reminderday' => 1, 'reminderhour' => 8, 'reminderdays' => 7,
         'remindermode' => 'draft', 'lastreminder' => 0, 'indexedtime' => 0,
     ];

@@ -5,6 +5,34 @@ here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow Moodle's `YYYYMMDDXX` plugin-version convention with a
 parallel semantic-style release name.
 
+## [v0.2.0-alpha] — 2026-11-28
+
+### Added
+
+- **Teacher review is optional.** A new course setting, "Review answers
+  before they are posted", on by default. With it off, Tiko posts the
+  answer in the forum straight away, with a fixed note saying it was
+  written by an AI, and the teachers get a notification with a link to
+  the post (new message provider "Answers Tiko posted in the forums by
+  itself"). Questions the materials do not answer, requests for the
+  solution of graded work and AI failures still go to the teacher, and
+  Tiko does not post in discussions where a teacher has already replied:
+  there the answer waits for the teacher as a draft. Answers posted by
+  Tiko appear in the panel as "Posted by Tiko", with a link to the post,
+  and in the audit log as `autopost`.
+
+### Changed
+
+- **The waiting time is in seconds.** Teachers choose any time from 0
+  seconds to a week (Moodle's duration field) instead of a fixed list.
+  Existing settings are converted on upgrade (field `waitminutes`
+  becomes `waitseconds`).
+- The prompt tells the AI whether the teacher will review its answer or
+  Tiko will post it, and Tiko's earlier replies in a discussion are
+  marked as its own.
+- Tiko's profile says it answers questions too.
+- 23 PHPUnit tests.
+
 ## [v0.1.0-alpha] — 2026-10-08
 
 First working version.

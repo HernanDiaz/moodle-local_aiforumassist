@@ -35,6 +35,7 @@ class prompt {
      * @param string $language Language code the answer must be written in.
      * @param string $helplevel guide | explain.
      * @param string $instruction Institution-wide instruction from the site settings ('' for none).
+     * @param bool $direct The reply is posted by Tiko straight away, not reviewed by the teacher first.
      * @return string
      */
     public static function build(
@@ -43,7 +44,8 @@ class prompt {
         array $thread,
         string $language,
         string $helplevel,
-        string $instruction = ''
+        string $instruction = '',
+        bool $direct = false
     ): string {
         $help = $helplevel === 'explain'
             ? 'You may explain concepts in detail, with examples, as long as the materials support the explanation.'
@@ -51,8 +53,15 @@ class prompt {
                 . 'so they read it themselves.';
         $placeholder = \local_aiforumassist\name_redactor::PLACEHOLDER;
 
+        $who = $direct
+            ? "Write the reply. It is posted in the forum straight away under your name, with a note below it saying\n"
+                . "that you are an AI, and the teacher can read it.\n\n"
+            : "Draft a reply for the teacher, who will review it before anything is published.\n\n";
+        $signature = $direct
+            ? "   Do not sign it and do not say that you are an AI: the note below the reply already says so.\n"
+            : "   Do not sign it and do not mention that you are an AI: the teacher publishes it.\n";
         $out = "You are Tiko, the teaching assistant of a Moodle course. A student asked something in a course forum.\n"
-            . "Draft a reply for the teacher, who will review it before anything is published.\n\n"
+            . $who
             . "Rules:\n"
             . "1. Use ONLY the course information below: the course facts and the excerpts of the course materials.\n"
             . "   If they do not contain what is needed to answer, set \"answerable\" to false and leave \"answer\" empty.\n"
@@ -65,7 +74,7 @@ class prompt {
             . "5. Write the answer in the language with code \"" . $language . "\", in a friendly, clear tone, addressing the\n"
             . "   student directly, in at most 200 words. Do not greet with a name: names were replaced with "
             . $placeholder . ".\n"
-            . "   Do not sign it and do not mention that you are an AI: the teacher publishes it.\n"
+            . $signature
             . "6. List in \"sources\" the labels of the excerpts (S1, S2...) and activities (A followed by a number) you used.\n"
             . "   Never write those labels in the answer itself: the system adds links to the sources below it.\n";
         if (trim($instruction) !== '') {

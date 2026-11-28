@@ -56,8 +56,9 @@ echo $OUTPUT->heading(get_string('pluginname', 'local_aiforumassist'));
 // State of the assistant in this course.
 $settingsurl = new moodle_url('/local/aiforumassist/coursesettings.php', ['courseid' => $course->id]);
 $fragments = $DB->count_records('local_aiforumassist_chunk', ['courseid' => $course->id]);
+$forumcount = count(course_config::active_forums($course->id));
 $state = $config->enabled
-    ? get_string('panel_state_on', 'local_aiforumassist', count(course_config::active_forums($course->id)))
+    ? get_string($config->review ? 'panel_state_on' : 'panel_state_auto', 'local_aiforumassist', $forumcount)
     : get_string('panel_state_off', 'local_aiforumassist');
 $index = $config->indexedtime
     ? get_string('panel_index', 'local_aiforumassist', (object) [
@@ -104,13 +105,19 @@ foreach ($drafts as $draft) {
     if ($draft->kind === 'question' && $draft->reason) {
         $what .= html_writer::div(get_string('reason_' . $draft->reason, 'local_aiforumassist'), 'small text-muted');
     }
-    $review = $draft->status === 'pending'
-        ? html_writer::link(
+    $review = '';
+    if ($draft->status === 'pending') {
+        $review = html_writer::link(
             new moodle_url('/local/aiforumassist/draft.php', ['id' => $draft->id]),
             get_string('panel_review', 'local_aiforumassist'),
             ['class' => 'btn btn-primary btn-sm']
-        )
-        : '';
+        );
+    } else if ($draft->publishedpostid && $draft->discussionid) {
+        $review = html_writer::link(
+            new moodle_url('/mod/forum/discuss.php', ['d' => $draft->discussionid], 'p' . $draft->publishedpostid),
+            get_string('draft_opendiscussion', 'local_aiforumassist')
+        );
+    }
     $table->data[] = [
         userdate($draft->timecreated, get_string('strftimedatetimeshort', 'langconfig')),
         $what,

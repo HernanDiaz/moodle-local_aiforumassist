@@ -30,6 +30,8 @@ use local_aiforumassist\reminder\scheduler;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_aiforumassist\observer
  * @covers     \local_aiforumassist\publisher
+ * @covers     \local_aiforumassist\notifier
+ * @covers     \local_aiforumassist\question\responder
  * @covers     \local_aiforumassist\reminder\builder
  * @covers     \local_aiforumassist\reminder\scheduler
  * @covers     \local_aiforumassist\tiko
@@ -52,7 +54,7 @@ final class workflow_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest();
         $plugin = $this->getDataGenerator()->get_plugin_generator('local_aiforumassist');
-        $setup = $plugin->create_course_with_forum(['waitminutes' => 120]);
+        $setup = $plugin->create_course_with_forum(['waitseconds' => 2 * HOURSECS]);
         $other = $this->getDataGenerator()->create_module('forum', ['course' => $setup['course']->id]);
         $student = (int) $setup['student']->id;
 
@@ -67,7 +69,87 @@ final class workflow_test extends \advanced_testcase {
         $task = reset($tasks);
         $firstpost = $DB->get_field('forum_discussions', 'firstpost', ['id' => $discussionid]);
         $this->assertEquals($firstpost, $task->get_custom_data()->postid);
-        $this->assertGreaterThanOrEqual($before + 120 * MINSECS, $task->get_next_run_time());
+        $this->assertGreaterThanOrEqual($before + 2 * HOURSECS, $task->get_next_run_time());
+    }
+
+    /**
+     * The waiting time is in seconds, so a demo can answer one second after the question.
+     */
+    public function test_waiting_time_in_seconds(): void {
+        $this->resetAfterTest();
+        $plugin = $this->getDataGenerator()->get_plugin_generator('local_aiforumassist');
+        $setup = $plugin->create_course_with_forum(['waitseconds' => 1]);
+
+        $before = time();
+        publisher::post_discussion($setup['forum'], 'Dropout', '<p>What is dropout?</p>', (int) $setup['student']->id);
+        $after = time();
+
+        $tasks = $this->queued_answers();
+        $this->assertCount(1, $tasks);
+        $this->assertGreaterThanOrEqual($before + 1, reset($tasks)->get_next_run_time());
+        $this->assertLessThanOrEqual($after + 1, reset($tasks)->get_next_run_time());
+    }
+
+    /**
+     * With the teacher review off, Tiko posts the answer itself, with its fixed note, and the teachers get a link
+     * to it. Where a teacher has already replied, the answer waits for them; unanswerable questions still go to them.
+     */
+    public function test_tiko_posts_the_answer_when_review_is_off(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $plugin = $this->getDataGenerator()->get_plugin_generator('local_aiforumassist');
+        $setup = $plugin->create_course_with_forum(['review' => 0]);
+        $ai = $plugin->stub_ai([
+            $plugin->ai_answer(),
+            $plugin->ai_answer(),
+            $plugin->ai_answer(['answerable' => false, 'answer' => '', 'sources' => []]),
+        ]);
+        $messages = $this->redirectMessages();
+        $question = $plugin->create_question($setup['forum'], $setup['student'], 'Dropout', '<p>What is dropout?</p>');
+
+        $this->assertSame(responder::POSTED, responder::process((int) $question->firstpost));
+
+        $draft = $DB->get_record('local_aiforumassist_draft', ['postid' => $question->firstpost], '*', MUST_EXIST);
+        $this->assertSame('autoposted', $draft->status);
+        $this->assertEquals(0, $draft->decidedby);
+        $post = $DB->get_record('forum_posts', ['id' => $draft->publishedpostid], '*', MUST_EXIST);
+        $this->assertEquals(tiko::user_id(), $post->userid);
+        $this->assertEquals($question->firstpost, $post->parent);
+        $this->assertSame('Re: Dropout', $post->subject);
+        $this->assertStringStartsWith('<p>Dropout switches off random neurons while training.</p>', $post->message);
+        $note = '<p><em>' . get_string('tikonote_answer', 'local_aiforumassist') . '</em></p>';
+        $this->assertStringEndsWith($note, $post->message);
+        $this->assertStringContainsString('posted in the forum straight away', $ai->prompts[0]);
+        $actions = $DB->get_fieldset_select('local_aiforumassist_log', 'action', 'draftid = ? ORDER BY id', [$draft->id]);
+        $this->assertSame(['answer', 'autopost'], $actions);
+        $sent = $messages->get_messages();
+        $this->assertCount(1, $sent);
+        $this->assertSame('posted', $sent[0]->eventtype);
+        $this->assertEquals($setup['teacher']->id, $sent[0]->useridto);
+        $this->assertStringEndsWith('#p' . $post->id, $sent[0]->contexturl);
+        // Tiko's own post is not a question to answer, and the current user is back to who it was.
+        $this->assertSame([], $this->queued_answers());
+        $this->assertEquals(0, $GLOBALS['USER']->id);
+
+        // A follow-up in a discussion where the teacher replied: the answer waits for the teacher.
+        $forumgen = $this->getDataGenerator()->get_plugin_generator('mod_forum');
+        $second = $plugin->create_question($setup['forum'], $setup['student'], 'L2', '<p>What is L2?</p>');
+        $forumgen->create_post([
+            'discussion' => $second->id, 'parent' => $second->firstpost, 'userid' => $setup['teacher']->id,
+            'message' => '<p>Look at the page on regularisation.</p>', 'created' => time() + 10,
+        ]);
+        $followup = $forumgen->create_post([
+            'discussion' => $second->id, 'parent' => $second->firstpost, 'userid' => $setup['student']->id,
+            'message' => '<p>And how is L2 different from dropout?</p>', 'created' => time() + 20,
+        ]);
+        $this->assertSame(responder::DRAFTED, responder::process((int) $followup->id));
+        $this->assertSame('pending', $DB->get_field('local_aiforumassist_draft', 'status', ['postid' => $followup->id]));
+        $this->assertStringContainsString('Draft a reply for the teacher', $ai->prompts[1]);
+
+        // What the materials do not answer is left for the teacher, never posted.
+        $third = $plugin->create_question($setup['forum'], $setup['student'], 'Exam', '<p>Is there an exam in June?</p>');
+        $this->assertSame(responder::NEEDS_TEACHER, responder::process((int) $third->firstpost));
+        $this->assertEquals(0, $DB->count_records('forum_posts', ['discussion' => $third->id, 'userid' => tiko::user_id()]));
     }
 
     /**

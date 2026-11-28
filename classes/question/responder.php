@@ -24,11 +24,15 @@ use local_aiforumassist\content\retriever;
 use local_aiforumassist\course_config;
 use local_aiforumassist\name_redactor;
 use local_aiforumassist\notifier;
+use local_aiforumassist\publisher;
 use local_aiforumassist\tiko;
 
 /**
- * Turns a student's forum question into something for the teacher: a drafted answer, or a notice that
- * the question needs them (not in the materials, a graded task, the AI failed, the daily limit).
+ * Turns a student's forum question into an answer, or into a notice that the question needs the teacher
+ * (not in the materials, a graded task, the AI failed, the daily limit).
+ *
+ * With the course's teacher review on, the answer is a draft the teacher publishes. With it off, Tiko
+ * posts it in the forum straight away, unless a teacher has already taken part in the discussion.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -37,6 +41,8 @@ use local_aiforumassist\tiko;
 class responder {
     /** Outcomes of process(), for logs and tests. */
     public const DRAFTED = 'drafted';
+    /** Tiko posted the answer in the forum (teacher review off). */
+    public const POSTED = 'posted';
     /** The question needs the teacher (a draft of kind "question" was stored). */
     public const NEEDS_TEACHER = 'needs_teacher';
     /** The post is not a question. */
@@ -93,6 +99,8 @@ class responder {
         if (!$config->indexedtime) {
             indexer::index_course((int) $course->id);
         }
+        // Tiko posts by itself only when the teacher turned the review off and no teacher is in the discussion.
+        $direct = !$config->review && !self::teacher_in_thread($thread, $context);
         $earlier = array_filter($thread, fn($other) => $other->created < $post->created || $other->id == $post->id);
         [$promptthread, $query] = self::thread_for_prompt($earlier, $context);
         $chunks = retriever::search((int) $course->id, $query);
@@ -104,7 +112,8 @@ class responder {
             $promptthread,
             $language,
             (string) $config->helplevel,
-            (string) get_config('local_aiforumassist', 'instruction')
+            (string) get_config('local_aiforumassist', 'instruction'),
+            $direct
         );
 
         $result = client::generate($context->id, tiko::user_id(), $prompt);
@@ -138,8 +147,34 @@ class responder {
             $sources
         );
         audit::set_draft($logid, $draft->id);
+        if ($direct) {
+            try {
+                $postid = publisher::autopost_answer($draft);
+                notifier::posted($draft, $postid);
+                return self::POSTED;
+            } catch (\Throwable $e) {
+                // The draft stays pending, so the teacher still gets the answer to publish.
+                debugging('local_aiforumassist: Tiko could not post the answer: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
+        }
         notifier::pending($draft);
         return self::DRAFTED;
+    }
+
+    /**
+     * Whether someone from the teaching staff (not Tiko) has posted in the discussion.
+     *
+     * @param \stdClass[] $thread Posts of the discussion.
+     * @param \context_course $context Course context.
+     * @return bool
+     */
+    private static function teacher_in_thread(array $thread, \context_course $context): bool {
+        foreach ($thread as $other) {
+            if ((int) $other->userid !== tiko::user_id() && self::is_staff((int) $other->userid, $context)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -183,8 +218,9 @@ class responder {
         foreach ($posts as $post) {
             $subject = $clean(format_string($post->subject));
             $text = $clean(trim(content_to_text((string) $post->message, $post->messageformat)));
+            $role = self::is_staff((int) $post->userid, $context) ? 'teacher' : 'student';
             $thread[] = [
-                'role' => self::is_staff((int) $post->userid, $context) ? 'teacher' : 'student',
+                'role' => (int) $post->userid === tiko::user_id() ? 'assistant (you, Tiko)' : $role,
                 'time' => userdate($post->created, '%Y-%m-%d %H:%M'),
                 'subject' => $subject,
                 'text' => $text,

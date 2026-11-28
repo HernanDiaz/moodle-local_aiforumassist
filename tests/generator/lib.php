@@ -27,7 +27,7 @@ class local_aiforumassist_generator extends component_generator_base {
     /**
      * A course with the assistant enabled in one forum, with a page of material, a teacher and a student.
      *
-     * @param array $config Course settings overriding the defaults (enabled, wait 0).
+     * @param array $config Course settings overriding the defaults (enabled, no wait, teacher review on).
      * @return array{course: stdClass, forum: stdClass, teacher: stdClass, student: stdClass}
      */
     public function create_course_with_forum(array $config = []): array {
@@ -42,7 +42,7 @@ class local_aiforumassist_generator extends component_generator_base {
         ]);
         $teacher = $generator->create_and_enrol($course, 'editingteacher', ['firstname' => 'Laura', 'lastname' => 'Teacher']);
         $student = $generator->create_and_enrol($course, 'student', ['firstname' => 'Irene', 'lastname' => 'Soler']);
-        \local_aiforumassist\course_config::save((int) $course->id, $config + ['enabled' => 1, 'waitminutes' => 0]);
+        \local_aiforumassist\course_config::save((int) $course->id, $config + ['enabled' => 1, 'waitseconds' => 0]);
         \local_aiforumassist\course_config::set_active_forums((int) $course->id, [(int) $forum->id]);
         return ['course' => $course, 'forum' => $forum, 'teacher' => $teacher, 'student' => $student];
     }

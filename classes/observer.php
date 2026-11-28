@@ -67,7 +67,7 @@ class observer {
     }
 
     /**
-     * Queue a post for an answer draft after the course's waiting time, if the assistant works in its forum.
+     * Queue a post for an answer after the course's waiting time, if the assistant works in its forum.
      *
      * @param int $postid The post.
      * @param \stdClass $discussion Its discussion.
@@ -85,7 +85,8 @@ class observer {
         }
         $task = new task\answer_question();
         $task->set_custom_data(['postid' => $postid]);
-        $task->set_next_run_time(time() + 60 * (int) course_config::get((int) $course->id)->waitminutes);
+        $wait = max(0, min(course_config::MAX_WAIT, (int) course_config::get((int) $course->id)->waitseconds));
+        $task->set_next_run_time(time() + $wait);
         \core\task\manager::queue_adhoc_task($task);
     }
 }

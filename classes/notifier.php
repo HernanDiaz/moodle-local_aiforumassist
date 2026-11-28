@@ -17,7 +17,8 @@
 namespace local_aiforumassist;
 
 /**
- * Tells the course's teachers that something is waiting for them, through Moodle's notifications.
+ * Tells the course's teachers that something is waiting for them, or that Tiko answered a question,
+ * through Moodle's notifications.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -30,6 +31,30 @@ class notifier {
      * @param \stdClass $draft Row of {local_aiforumassist_draft}.
      */
     public static function pending(\stdClass $draft): void {
+        $url = new \moodle_url('/local/aiforumassist/draft.php', ['id' => $draft->id]);
+        self::send($draft, 'pending', 'notify_' . $draft->kind, $url);
+    }
+
+    /**
+     * Notify the teachers that Tiko posted an answer in the forum, with a link to it.
+     *
+     * @param \stdClass $draft The answer draft Tiko posted.
+     * @param int $postid The post.
+     */
+    public static function posted(\stdClass $draft, int $postid): void {
+        $url = new \moodle_url('/mod/forum/discuss.php', ['d' => $draft->discussionid], 'p' . $postid);
+        self::send($draft, 'posted', 'notify_autoposted', $url);
+    }
+
+    /**
+     * Send one notification to each teacher of the draft's course, in their language.
+     *
+     * @param \stdClass $draft The draft.
+     * @param string $provider Message provider (pending, posted).
+     * @param string $prefix String id prefix: {prefix}_subject and {prefix}_body.
+     * @param \moodle_url $url Where the notification leads.
+     */
+    private static function send(\stdClass $draft, string $provider, string $prefix, \moodle_url $url): void {
         global $DB;
         $course = get_course($draft->courseid);
         $context = \context_course::instance($course->id);
@@ -38,17 +63,16 @@ class notifier {
             return;
         }
         $from = $DB->get_record('user', ['id' => tiko::user_id()]);
-        $url = new \moodle_url('/local/aiforumassist/draft.php', ['id' => $draft->id]);
         $strings = get_string_manager();
         foreach ($teachers as $teacher) {
             $lang = $teacher->lang ?: get_config('core', 'lang');
             $a = (object) ['course' => format_string($course->fullname), 'url' => $url->out(false)];
-            $subject = $strings->get_string('notify_' . $draft->kind . '_subject', 'local_aiforumassist', $a, $lang);
-            $body = $strings->get_string('notify_' . $draft->kind . '_body', 'local_aiforumassist', $a, $lang);
+            $subject = $strings->get_string($prefix . '_subject', 'local_aiforumassist', $a, $lang);
+            $body = $strings->get_string($prefix . '_body', 'local_aiforumassist', $a, $lang);
 
             $message = new \core\message\message();
             $message->component = 'local_aiforumassist';
-            $message->name = 'pending';
+            $message->name = $provider;
             $message->userfrom = $from ?: \core_user::get_noreply_user();
             $message->userto = $teacher;
             $message->courseid = $course->id;
