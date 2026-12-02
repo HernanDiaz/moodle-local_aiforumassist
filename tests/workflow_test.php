@@ -117,7 +117,7 @@ final class workflow_test extends \advanced_testcase {
         $this->assertEquals($question->firstpost, $post->parent);
         $this->assertSame('Re: Dropout', $post->subject);
         $this->assertStringStartsWith('<p>Dropout switches off random neurons while training.</p>', $post->message);
-        $note = '<p><em>' . get_string('tikonote_answer', 'local_aiforumassist') . '</em></p>';
+        $note = '<p><em>' . get_string('tikonote_answer', 'local_aiforumassist', tiko::name()) . '</em></p>';
         $this->assertStringEndsWith($note, $post->message);
         $this->assertStringContainsString('posted in the forum straight away', $ai->prompts[0]);
         $actions = $DB->get_fieldset_select('local_aiforumassist_log', 'action', 'draftid = ? ORDER BY id', [$draft->id]);
@@ -281,7 +281,7 @@ final class workflow_test extends \advanced_testcase {
         $discussion = $DB->get_record('forum_discussions', ['forum' => $setup['forum']->id], '*', MUST_EXIST);
         $this->assertEquals(tiko::user_id(), $discussion->userid);
         $message = $DB->get_field('forum_posts', 'message', ['id' => $discussion->firstpost]);
-        $note = '<p><em>' . get_string('tikonote_reminder', 'local_aiforumassist') . '</em></p>';
+        $note = '<p><em>' . get_string('tikonote_reminder', 'local_aiforumassist', tiko::name()) . '</em></p>';
         $this->assertStringEndsWith($note, $message);
         $this->assertSame([], $this->queued_answers());
     }

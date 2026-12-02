@@ -17,22 +17,41 @@
 namespace local_aiforumassist;
 
 /**
- * Tiko, the AI assistant: the user that signs automatic posts and makes the background AI calls.
+ * The AI assistant (Tiko by default): the user that signs automatic posts and makes the background AI calls.
  *
- * A user without login (auth "nologin"), named "Tiko (AI assistant)" in the site's language, with the
- * fox mascot as picture and a profile that says it is an AI. Administrators may rename it in the user's
- * profile, as long as the name keeps saying it is an AI (AI Act, article 50).
+ * A user without login (auth "nologin"), with a profile that says it is an AI. Its first name and picture
+ * come from the site settings (Tiko and the fox mascot by default); its last name is always "(AI assistant)"
+ * in the site's language, and its posts carry a note saying it is an AI (AI Act, article 50).
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class tiko {
-    /** Username of the Tiko user. */
+    /** Username of the assistant's user. */
     public const USERNAME = 'aiforumassist_tiko';
 
+    /** Name of the assistant when the site setting is empty. */
+    public const DEFAULT_NAME = 'Tiko';
+
+    /** Longest name the setting accepts. */
+    public const MAX_NAME = 50;
+
+    /** File area (system context) of the picture chosen in the site settings. */
+    public const PICTURE_AREA = 'assistantpicture';
+
     /**
-     * Id of the Tiko user, created when it does not exist.
+     * The assistant's name, from the site settings.
+     *
+     * @return string
+     */
+    public static function name(): string {
+        $name = trim(strip_tags((string) get_config('local_aiforumassist', 'assistantname')));
+        return $name === '' ? self::DEFAULT_NAME : \core_text::substr($name, 0, self::MAX_NAME);
+    }
+
+    /**
+     * Id of the assistant's user, created when it does not exist.
      *
      * @return int
      */
@@ -46,7 +65,7 @@ class tiko {
     }
 
     /**
-     * Create the Tiko user (or adopt an existing one with its username) and remember its id.
+     * Create the assistant's user (or adopt an existing one with its username) and remember its id.
      *
      * @return \stdClass The user record.
      */
@@ -61,7 +80,7 @@ class tiko {
             $user = (object) [
                 'auth' => 'nologin',
                 'username' => self::USERNAME,
-                'firstname' => 'Tiko',
+                'firstname' => self::name(),
                 'lastname' => $strings->get_string('tiko_lastname', 'local_aiforumassist', null, $lang),
                 'email' => \core_user::get_noreply_user()->email,
                 'emailstop' => 1,
@@ -69,7 +88,7 @@ class tiko {
                 'confirmed' => 1,
                 'mnethostid' => $CFG->mnet_localhost_id,
                 'lang' => $lang,
-                'description' => $strings->get_string('tiko_description', 'local_aiforumassist', null, $lang),
+                'description' => $strings->get_string('tiko_description', 'local_aiforumassist', self::name(), $lang),
                 'descriptionformat' => FORMAT_HTML,
             ];
             // Moodle 5.3 replaced user_create_user() (MDL-82650).
@@ -83,14 +102,49 @@ class tiko {
     }
 
     /**
-     * Give Tiko the fox picture.
+     * Bring the assistant's user in line with the site settings: name, profile text and picture.
+     */
+    public static function sync(): void {
+        global $CFG, $DB;
+        $id = self::user_id();
+        $lang = $CFG->lang ?: 'en';
+        $strings = get_string_manager();
+        $DB->update_record('user', (object) [
+            'id' => $id,
+            'firstname' => self::name(),
+            'lastname' => $strings->get_string('tiko_lastname', 'local_aiforumassist', null, $lang),
+            'description' => $strings->get_string('tiko_description', 'local_aiforumassist', self::name(), $lang),
+            'descriptionformat' => FORMAT_HTML,
+            'timemodified' => time(),
+        ]);
+        self::set_picture($id);
+    }
+
+    /**
+     * Give the assistant its picture: the one chosen in the site settings, or Tiko the fox.
      *
-     * @param int $userid The Tiko user.
+     * @param int $userid The assistant's user.
      */
     private static function set_picture(int $userid): void {
         global $CFG, $DB;
         require_once($CFG->libdir . '/gdlib.php');
-        $iconid = process_new_icon(\context_user::instance($userid), 'user', 'icon', 0, __DIR__ . '/../pix/tiko.png');
+        $files = get_file_storage()->get_area_files(
+            \context_system::instance()->id,
+            'local_aiforumassist',
+            self::PICTURE_AREA,
+            0,
+            'id',
+            false
+        );
+        $temp = $files ? reset($files)->copy_content_to_temp() : false;
+        try {
+            $path = $temp ?: __DIR__ . '/../pix/tiko.png';
+            $iconid = process_new_icon(\context_user::instance($userid), 'user', 'icon', 0, $path);
+        } finally {
+            if ($temp && file_exists($temp)) {
+                unlink($temp);
+            }
+        }
         if ($iconid) {
             $DB->set_field('user', 'picture', $iconid, ['id' => $userid]);
         }

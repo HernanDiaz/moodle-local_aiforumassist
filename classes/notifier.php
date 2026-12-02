@@ -66,7 +66,7 @@ class notifier {
         $strings = get_string_manager();
         foreach ($teachers as $teacher) {
             $lang = $teacher->lang ?: get_config('core', 'lang');
-            $a = (object) ['course' => format_string($course->fullname), 'url' => $url->out(false)];
+            $a = (object) ['course' => format_string($course->fullname), 'url' => $url->out(false), 'name' => tiko::name()];
             $subject = $strings->get_string($prefix . '_subject', 'local_aiforumassist', $a, $lang);
             $body = $strings->get_string($prefix . '_body', 'local_aiforumassist', $a, $lang);
 

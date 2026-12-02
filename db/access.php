@@ -35,4 +35,15 @@ $capabilities = [
             'manager'        => CAP_ALLOW,
         ],
     ],
+    // Count as teaching staff in forums with the assistant: it does not answer their posts, and it stays out of
+    // discussions they reply to. Non-editing teachers have it too.
+    'local/aiforumassist:teachingstaff' => [
+        'captype'      => 'read',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes'   => [
+            'teacher'        => CAP_ALLOW,
+            'editingteacher' => CAP_ALLOW,
+            'manager'        => CAP_ALLOW,
+        ],
+    ],
 ];

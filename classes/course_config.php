@@ -102,6 +102,19 @@ class course_config {
     }
 
     /**
+     * Whether a user is teaching staff of the course for the assistant: it does not answer their posts, and it
+     * stays out of discussions they reply to. Editing and non-editing teachers and managers, by default.
+     *
+     * @param int $userid The user.
+     * @param \context_course $context The course.
+     * @return bool
+     */
+    public static function is_teaching_staff(int $userid, \context_course $context): bool {
+        return has_capability('local/aiforumassist:teachingstaff', $context, $userid)
+            || has_capability('local/aiforumassist:manage', $context, $userid);
+    }
+
+    /**
      * Whether the assistant answers questions in a forum: the course is enabled, available, and the forum is active.
      *
      * @param \stdClass $course The course.

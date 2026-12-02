@@ -5,6 +5,42 @@ here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow Moodle's `YYYYMMDDXX` plugin-version convention with a
 parallel semantic-style release name.
 
+## [v0.3.0-alpha] — 2026-12-02
+
+### Added
+
+- **The assistant's name and picture are site settings** (Site
+  administration > Plugins > Local plugins > AI Forum Assistant > The
+  assistant). Tiko and the fox stay as the defaults. The name is used as
+  the assistant's first name and in its notes, its profile, the prompt,
+  the panel and the notifications; its last name is always "(AI
+  assistant)" and its posts always say it is an AI.
+- **Notice for students.** In forums where the assistant answers, an
+  information notice at the top of the page says that an AI assistant
+  reads the posts, that questions and their discussion are sent to the
+  site's AI service, that teachers see everything it writes and, when
+  the site removes them, that students' names are removed first.
+- **Non-editing teachers are teaching staff.** New capability
+  `local/aiforumassist:teachingstaff` (teachers, non-editing teachers and
+  managers by default): the assistant does not answer their posts and
+  stays out of the discussions they reply to.
+- **Backup and restore.** A course's settings and active forums travel
+  with backups, course copies and restores into a new course, with the
+  new forum ids; the materials are indexed again afterwards.
+- **Uninstall** deletes the assistant's user.
+- 28 PHPUnit tests.
+
+### Changed
+
+- **Better question detection.** Requests without a question mark or a
+  question word count ("necesito el enlace...", "I can't find..."), and
+  question words count only when they open a sentence or a clause, after
+  any greeting, so "creo que ya lo entiendo" is no longer a question. The
+  "Re: ..." subject of a reply is ignored.
+- The assistant posts as itself through Moodle's cron user switch
+  (`\core\cron::setup_user()`), and only from background tasks.
+- Help texts say "the AI assistant" instead of "Tiko".
+
 ## [v0.2.0-alpha] — 2026-11-28
 
 ### Added

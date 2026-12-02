@@ -34,13 +34,23 @@ use local_aiforumassist\question\responder;
  */
 final class question_test extends \advanced_testcase {
     /**
-     * Questions are recognised with or without a question mark; a thank-you note is not.
+     * Questions and requests are recognised with or without a question mark; question words in the middle of a
+     * sentence, thank-you notes and announcements are not.
      */
     public function test_detector(): void {
         $this->assertTrue(detector::is_question('Lab', '<p>When is the lab due?</p>'));
         $this->assertTrue(detector::is_question('Duda', '<p>No entiendo el dropout</p>'));
         $this->assertTrue(detector::is_question('XOR', '<p>Como se resuelve el XOR con un perceptron</p>'));
+        $this->assertTrue(detector::is_question('Tema 3', '<p>Necesito el enlace al cuaderno del tema 3</p>'));
+        $this->assertTrue(detector::is_question('Práctica', '<p>Hola profe, cómo se entrega la práctica 2</p>'));
+        $this->assertTrue(detector::is_question('Práctica', '<p>Hola profe como se entrega la práctica 2</p>'));
+        $this->assertTrue(detector::is_question('Notebook', "<p>Hi all. I can't find the notebook for unit 3</p>"));
+        $this->assertTrue(detector::is_question('Lab 2', '<p>Good morning. How long should the report be</p>'));
         $this->assertFalse(detector::is_question('Gracias', '<p>Muchas gracias por los materiales, están genial.</p>'));
+        $this->assertFalse(detector::is_question('Re: Duda', '<p>Gracias, creo que ya lo entiendo.</p>'));
+        $this->assertTrue(detector::is_question('Re: Duda', '<p>Gracias. Y en la práctica 3 hay que normalizar</p>'));
+        $this->assertFalse(detector::is_question('Grupo', '<p>Hola a todos, os dejo el enlace que comenté en clase.</p>'));
+        $this->assertFalse(detector::is_question('Thanks', '<p>Thanks, that is what I was missing.</p>'));
     }
 
     /**

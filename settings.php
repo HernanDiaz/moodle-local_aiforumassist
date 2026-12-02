@@ -25,6 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 if ($hassiteconfig) {
+    require_once($CFG->dirroot . '/local/aiforumassist/lib.php');   // The callback of the assistant's settings.
     $settings = new admin_settingpage('local_aiforumassist_settings', get_string('pluginname', 'local_aiforumassist'));
 
     $settings->add(new admin_setting_configcheckbox(
@@ -61,6 +62,33 @@ if ($hassiteconfig) {
         60,
         6
     ));
+
+    // The assistant's user: name and picture (Tiko the fox by default).
+    $settings->add(new admin_setting_heading(
+        'local_aiforumassist/assistantheading',
+        get_string('setting_assistant_heading', 'local_aiforumassist'),
+        get_string('setting_assistant_heading_desc', 'local_aiforumassist')
+    ));
+    $setting = new admin_setting_configtext(
+        'local_aiforumassist/assistantname',
+        get_string('setting_assistantname', 'local_aiforumassist'),
+        get_string('setting_assistantname_desc', 'local_aiforumassist'),
+        \local_aiforumassist\tiko::DEFAULT_NAME,
+        PARAM_TEXT,
+        30
+    );
+    $setting->set_updatedcallback('local_aiforumassist_assistant_updated');
+    $settings->add($setting);
+    $setting = new admin_setting_configstoredfile(
+        'local_aiforumassist/assistantpicture',
+        get_string('setting_assistantpicture', 'local_aiforumassist'),
+        get_string('setting_assistantpicture_desc', 'local_aiforumassist'),
+        \local_aiforumassist\tiko::PICTURE_AREA,
+        0,
+        ['maxfiles' => 1, 'accepted_types' => ['.png', '.jpg', '.jpeg', '.gif']]
+    );
+    $setting->set_updatedcallback('local_aiforumassist_assistant_updated');
+    $settings->add($setting);
 
     // Where the assistant is available. Both empty = every course.
     $settings->add(new admin_setting_heading(

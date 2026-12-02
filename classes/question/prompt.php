@@ -35,7 +35,7 @@ class prompt {
      * @param string $language Language code the answer must be written in.
      * @param string $helplevel guide | explain.
      * @param string $instruction Institution-wide instruction from the site settings ('' for none).
-     * @param bool $direct The reply is posted by Tiko straight away, not reviewed by the teacher first.
+     * @param bool $direct The reply is posted by the assistant straight away, not reviewed by the teacher first.
      * @return string
      */
     public static function build(
@@ -60,7 +60,8 @@ class prompt {
         $signature = $direct
             ? "   Do not sign it and do not say that you are an AI: the note below the reply already says so.\n"
             : "   Do not sign it and do not mention that you are an AI: the teacher publishes it.\n";
-        $out = "You are Tiko, the teaching assistant of a Moodle course. A student asked something in a course forum.\n"
+        $out = "You are " . \local_aiforumassist\tiko::name()
+            . ", the teaching assistant of a Moodle course. A student asked something in a course forum.\n"
             . $who
             . "Rules:\n"
             . "1. Use ONLY the course information below: the course facts and the excerpts of the course materials.\n"

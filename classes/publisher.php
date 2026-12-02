@@ -49,23 +49,29 @@ class publisher {
     }
 
     /**
-     * Post an answer draft as Tiko's reply to the student's post, with the fixed note saying it is an AI
-     * (teacher review off). Tiko is the author of the post and of its events.
+     * Post an answer draft as the assistant's reply to the student's post, with the fixed note saying it is
+     * an AI (teacher review off). The assistant is the author of the post and of its events.
+     *
+     * Only from background tasks: mod_forum writes posts as the current user, so the task acts as the
+     * assistant while posting (\core\cron::setup_user(), as tasks do to act for a user) and then goes back.
      *
      * @param \stdClass $draft Draft of kind "answer", with its message.
      * @return int Id of the new post.
      */
     public static function autopost_answer(\stdClass $draft): int {
         global $USER;
+        if (!CLI_SCRIPT) {
+            throw new \coding_exception('The assistant posts by itself only from background tasks.');
+        }
         [$parent, $discussion, $forum, , $context] = self::reply_target($draft);
         $message = $draft->message . self::note($forum->course, 'tikonote_answer');
 
         $previous = $USER;
-        \core\session\manager::set_user(\core_user::get_user(tiko::user_id(), '*', MUST_EXIST));
+        \core\cron::setup_user(\core_user::get_user(tiko::user_id(), '*', MUST_EXIST), get_course($forum->course));
         try {
             $postid = self::reply($parent, $discussion, $forum, $context, $draft->subject, $message, 0);
         } finally {
-            \core\session\manager::set_user($previous);
+            \core\cron::setup_user($previous);
         }
 
         self::decided($draft, 'autoposted', $postid, 0);
@@ -211,7 +217,7 @@ class publisher {
      */
     public static function note(int $courseid, string $identifier): string {
         $lang = get_course($courseid)->lang ?: get_config('core', 'lang');
-        $text = get_string_manager()->get_string($identifier, 'local_aiforumassist', null, $lang);
+        $text = get_string_manager()->get_string($identifier, 'local_aiforumassist', tiko::name(), $lang);
         return '<p><em>' . s($text) . '</em></p>';
     }
 

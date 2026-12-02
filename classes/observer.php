@@ -80,7 +80,7 @@ class observer {
         }
         $userid = (int) $DB->get_field('forum_posts', 'userid', ['id' => $postid]);
         $context = \context_course::instance($course->id);
-        if (!$userid || $userid === tiko::user_id() || has_capability('local/aiforumassist:manage', $context, $userid)) {
+        if (!$userid || $userid === tiko::user_id() || course_config::is_teaching_staff($userid, $context)) {
             return;
         }
         $task = new task\answer_question();

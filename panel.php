@@ -57,9 +57,14 @@ echo $OUTPUT->heading(get_string('pluginname', 'local_aiforumassist'));
 $settingsurl = new moodle_url('/local/aiforumassist/coursesettings.php', ['courseid' => $course->id]);
 $fragments = $DB->count_records('local_aiforumassist_chunk', ['courseid' => $course->id]);
 $forumcount = count(course_config::active_forums($course->id));
-$state = $config->enabled
-    ? get_string($config->review ? 'panel_state_on' : 'panel_state_auto', 'local_aiforumassist', $forumcount)
-    : get_string('panel_state_off', 'local_aiforumassist');
+$state = get_string('panel_state_off', 'local_aiforumassist');
+if ($config->enabled) {
+    $state = $config->review
+        ? get_string('panel_state_on', 'local_aiforumassist', $forumcount)
+        : get_string('panel_state_auto', 'local_aiforumassist', (object) [
+            'forums' => $forumcount, 'name' => \local_aiforumassist\tiko::name(),
+        ]);
+}
 $index = $config->indexedtime
     ? get_string('panel_index', 'local_aiforumassist', (object) [
         'fragments' => $fragments, 'time' => userdate($config->indexedtime),

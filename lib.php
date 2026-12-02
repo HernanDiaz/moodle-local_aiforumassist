@@ -45,3 +45,14 @@ function local_aiforumassist_extend_navigation_course(navigation_node $navigatio
         new pix_icon('t/message', '')
     );
 }
+
+/**
+ * Callback of the assistant's name and picture settings: apply them to its user.
+ *
+ * A function, not a method: the picture setting (admin_setting_configstoredfile) only calls functions.
+ *
+ * @param string $setting Full name of the setting that changed.
+ */
+function local_aiforumassist_assistant_updated(string $setting = ''): void {
+    \local_aiforumassist\tiko::sync();
+}

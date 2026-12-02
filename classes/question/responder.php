@@ -162,7 +162,7 @@ class responder {
     }
 
     /**
-     * Whether someone from the teaching staff (not Tiko) has posted in the discussion.
+     * Whether someone from the teaching staff (not the assistant) has posted in the discussion.
      *
      * @param \stdClass[] $thread Posts of the discussion.
      * @param \context_course $context Course context.
@@ -190,14 +190,15 @@ class responder {
     }
 
     /**
-     * Whether a user is course staff (can manage the assistant) or Tiko: their posts are not questions to answer.
+     * Whether a user is teaching staff of the course (editing or non-editing teacher, manager) or the assistant
+     * itself: their posts are not questions to answer.
      *
      * @param int $userid User.
      * @param \context_course $context Course context.
      * @return bool
      */
     private static function is_staff(int $userid, \context_course $context): bool {
-        return $userid === tiko::user_id() || has_capability('local/aiforumassist:manage', $context, $userid);
+        return $userid === tiko::user_id() || course_config::is_teaching_staff($userid, $context);
     }
 
     /**
@@ -220,7 +221,7 @@ class responder {
             $text = $clean(trim(content_to_text((string) $post->message, $post->messageformat)));
             $role = self::is_staff((int) $post->userid, $context) ? 'teacher' : 'student';
             $thread[] = [
-                'role' => (int) $post->userid === tiko::user_id() ? 'assistant (you, Tiko)' : $role,
+                'role' => (int) $post->userid === tiko::user_id() ? 'assistant (you, ' . tiko::name() . ')' : $role,
                 'time' => userdate($post->created, '%Y-%m-%d %H:%M'),
                 'subject' => $subject,
                 'text' => $text,
