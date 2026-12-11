@@ -1,25 +1,35 @@
 # AI Forum Assistant for Moodle
 
-> **Alpha (v0.3).** It works on a test site; try it in a test course before using it with students.
+> **Alpha (v0.4).** It works on a test site; try it in a test course before using it with students.
 
 AI Forum Assistant helps teachers look after their course forums with Moodle's AI subsystem:
 
-- **Answers to students' questions.** When a student asks something in a forum, the AI prepares an answer from the course's own materials and dates, and links to where it comes from. By default the teacher reviews it and publishes it with one click, in their own name. The teacher can turn that review off: then Tiko posts the answer straight away. If the answer is not in the materials, or the student asks for the solution to a graded task, it does not answer and tells the teacher instead.
+- **Answers to students' questions.** When a student asks something in a forum, the AI prepares an answer from the course's own materials, dates and the teacher's notes, and links to where it comes from. For each forum the teacher chooses: review each answer and publish it with one click, in their own name, or let Tiko post the answer straight away. If the answer is not in the materials, or the student asks for the solution to a graded task, it does not answer and tells the teacher instead.
 - **Weekly reminders.** Upcoming due dates and closing dates, taken from the course calendar, in a short friendly post. The dates and links are written by the plugin, not by the AI, so they cannot be wrong.
 
-Posts the assistant publishes on its own (answers with the review off, automatic reminders) are signed by **Tiko (AI assistant)**, with a note saying it is an AI, so students always know when they are reading an AI (EU AI Act, article 50). The site can give the assistant another name and picture; the "(AI assistant)" after its name and the note stay.
+Posts the assistant publishes on its own (answers in forums where it answers by itself, automatic reminders) are signed by **Tiko (AI assistant)**, with a note saying it is an AI, so students always know when they are reading an AI (EU AI Act, article 50). The site can give the assistant another name and picture; the "(AI assistant)" after its name and the note stay.
 
-In the forums where the assistant is on, everyone who opens the forum sees a notice at the top: an AI assistant reads the posts, the questions and their discussion are sent to the site's AI service, teachers see everything it writes, and (when the site removes them) students' names are removed first.
+In the forums where the assistant is on, students see a notice at the top: an AI assistant reads the posts, the questions and their discussion are sent to the site's AI service, teachers see everything it writes, and (when the site removes them) students' names are removed first. The notice is shown in full the first time a student opens one of the course's forums; after that it is one line with a link to a page that explains it all.
 
 From the author of [AI Grader Pro](https://github.com/HernanDiaz/moodle-local_aigrader).
 
 ## How it works
 
-1. A teacher turns the assistant on in a course (*More > AI Forum Assistant > Settings*) and picks the forums where it should help.
-2. The plugin indexes what students can see in the course: section summaries, activity descriptions, pages, books, and the files of resources and folders (PDF, Word, PowerPoint, OpenDocument, notebooks, text). Hidden activities are left out. The index is refreshed when activities change and every night.
-3. When a student posts a question, the assistant waits (two hours by default, so classmates or the teacher can answer first; any time from 0 seconds to a week). Questions are recognised by a question mark, a request ("I need", "can't find", "no entiendo"...) or a sentence that opens with a question word, in English and Spanish; the AI then confirms it is a question. Posts by the teaching staff are never answered: teachers, non-editing teachers and managers by default, or any role with the capability *local/aiforumassist:teachingstaff*. If nobody from the teaching staff has replied by then, it searches the index, sends the question with the best fragments and the course dates to the AI, and stores the answer. The answer is prepared in a background task, so it comes when Moodle's cron next runs after the waiting time.
-4. With the teacher review on (the default), the teacher gets a notification, opens the draft, edits it if needed, and publishes it or discards it. Everything waits in the assistant's panel in the course.
-5. With the review off, Tiko replies in the forum at once, with a fixed note saying the answer was written by an AI, and the teacher gets a notification with a link to the post, which they can edit or delete like any other. Tiko does not post in discussions where a teacher has already replied: there the answer waits for the teacher as a draft.
+1. A teacher turns the assistant on in a course (*More > AI Forum Assistant > Settings*) and chooses, for each forum, whether the assistant is off, prepares answers for the teacher to review, or answers by itself.
+2. The plugin indexes what students can see in the course: section summaries, activity descriptions, pages, books, and the files of resources and folders (PDF, Word, PowerPoint, OpenDocument, notebooks, text). Hidden activities are left out. The index is refreshed when activities change and every night. The panel lists what it could read of each activity and file, with the problems first: scanned PDFs without text, empty files, videos and other files it cannot read, and links (it reads their name and description, not the page they point to).
+3. When a student posts a question, the assistant waits (two hours by default, so classmates or the teacher can answer first; any time from 0 seconds to a week). Questions are recognised by a question mark, a request ("I need", "can't find", "no entiendo"...) or a sentence that opens with a question word, in English and Spanish; the AI then confirms it is a question. Posts by the teaching staff are never answered: teachers, non-editing teachers and managers by default, or any role with the capability *local/aiforumassist:teachingstaff*. If nobody from the teaching staff has replied by then, it searches the index, sends the question with the best fragments, the course dates and the teacher's notes to the AI, and stores the answer. The answer is prepared in a background task, so it comes when Moodle's cron next runs after the waiting time. It is written in the language of the student's post.
+4. In forums where the teacher reviews the answers, the teacher gets a notification, opens the draft, edits it if needed, and publishes it or discards it. Everything waits in the assistant's panel in the course. When the teacher answers a question the assistant could not, the review page offers to add the question and the answer to the teacher's notes (with students' names removed), so the assistant can answer it next time.
+5. In forums where Tiko answers by itself, it replies at once, with a fixed note saying the answer was written by an AI, and the teacher gets a notification with a link to the post (or a weekly summary, if the teacher prefers), which they can edit or delete like any other. Tiko does not post in discussions where a teacher has already replied: there the answer waits for the teacher as a draft.
+
+Students can steer the assistant:
+
+- **@Tiko** in a post asks for an answer without waiting, even in a reply or when the post does not look like a question.
+- **#noIA** (or #noAI, #sinIA) keeps the assistant out of that discussion, until someone writes @Tiko.
+- Under each answer Tiko posts, the student who asked can say **it helped**, or that they **would rather a teacher answered**. Then the teachers are told at once, the request waits in the panel until a teacher replies, and Tiko does not post in that discussion any more.
+
+When a question was already answered in an earlier discussion of the course (by a teacher, or by Tiko without anyone asking for a teacher), the assistant links to that discussion instead of answering again, without an AI call. The student can write @Tiko if theirs is a different question.
+
+Teachers can **try the assistant** (*Try Tiko* in the panel): they ask a question as a student would and see the answer and the fragments it read, without posting anything. Each try is one AI call, which does not count for the daily limit.
 
 Student names, email addresses, usernames and ID numbers are replaced with `[STUDENT]` before anything is sent to the AI (site setting, on by default). Every AI call is logged.
 
@@ -34,9 +44,16 @@ Site administration > Plugins > Local plugins > AI Forum Assistant:
 - An extra instruction for every answer (for example, your institution's tone).
 - The assistant's name and picture (Tiko and the fox by default).
 
-In each course: the forums, the waiting time, whether the teacher reviews answers before they are posted, how much to explain ("guide" points to the materials, "explain" gives longer explanations; graded work is never solved), and the weekly reminder (day, hour, forum, how many days ahead, draft for the teacher or posted by the assistant).
+In each course:
 
-A course's settings and active forums travel with it in backups, course copies and restores into a new course (or with "Overwrite course configuration"); the materials are indexed again after the restore. Drafts and the log stay with the original course. Importing activities into an existing course keeps that course's settings.
+- The forums, each one off, *I review the answers* or *Tiko answers by itself*.
+- The waiting time.
+- How much to explain ("guide" points to the materials, "explain" gives longer explanations; graded work is never solved).
+- **Notes for Tiko**: what students ask that is not in the materials (how the exam works, office hours, common mistakes). Students do not see them, but they go to the AI service with each question, so they should not hold personal data.
+- **Notifications**: one for each answer Tiko posts, or a summary every Monday with what it answered, what students said of it, what is waiting for the teacher and what students asked about most. Questions waiting for the teacher and students asking for a teacher are always notified at once.
+- The weekly reminder (day, hour, forum, how many days ahead, draft for the teacher or posted by the assistant).
+
+A course's settings, notes and forums travel with it in backups, course copies and restores into a new course (or with "Overwrite course configuration"); the materials are indexed again after the restore. Drafts and the log stay with the original course. Importing activities into an existing course keeps that course's settings.
 
 Uninstalling the plugin deletes its tables and the assistant's user; posts it wrote stay in the forums.
 
@@ -55,7 +72,7 @@ The design of the first versions (in Spanish) is in [docs/diseno-v0.md](docs/dis
 
 ## Tests
 
-28 PHPUnit tests: indexing and search, deadlines, question detection, the whole answer pipeline with a stub AI provider (drafts, answers posted by the assistant, graded tasks, questions outside the materials, rate limits, the daily limit), the waiting time, publishing and discarding, reminders, the assistant's user, name and picture, the forum notice, non-editing teachers, uninstalling, backup and restore, and the privacy provider.
+39 PHPUnit tests: indexing, the report of what it could read, and search; deadlines; question detection; the whole answer pipeline with a stub AI provider (drafts, answers posted by the assistant, graded tasks, questions outside the materials, rate limits, the daily limit); forum modes; @mentions and #noIA; feedback and asking for a teacher; repeated questions; the language of the answer; the teacher's notes; trying the assistant; the weekly summary; the waiting time; publishing and discarding; reminders; the assistant's user, name and picture; the forum notice; non-editing teachers; uninstalling; backup and restore; and the privacy provider.
 
 ## License
 

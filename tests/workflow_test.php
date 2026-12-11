@@ -118,7 +118,10 @@ final class workflow_test extends \advanced_testcase {
         $this->assertSame('Re: Dropout', $post->subject);
         $this->assertStringStartsWith('<p>Dropout switches off random neurons while training.</p>', $post->message);
         $note = '<p><em>' . get_string('tikonote_answer', 'local_aiforumassist', tiko::name()) . '</em></p>';
-        $this->assertStringEndsWith($note, $post->message);
+        $this->assertStringContainsString($note, $post->message);
+        // The student who asked can say whether it helped, or ask for a teacher.
+        $choice = 'feedback.php?id=' . $draft->id . '&amp;answer=teacher">I would rather a teacher answered</a></p>';
+        $this->assertStringEndsWith($choice, $post->message);
         $this->assertStringContainsString('posted in the forum straight away', $ai->prompts[0]);
         $actions = $DB->get_fieldset_select('local_aiforumassist_log', 'action', 'draftid = ? ORDER BY id', [$draft->id]);
         $this->assertSame(['answer', 'autopost'], $actions);

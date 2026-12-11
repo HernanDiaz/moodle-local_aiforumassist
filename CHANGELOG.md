@@ -5,6 +5,72 @@ here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow Moodle's `YYYYMMDDXX` plugin-version convention with a
 parallel semantic-style release name.
 
+## [v0.4.0-alpha] — 2026-12-11
+
+### Added
+
+- **Try the assistant.** A new page, *Try Tiko*, linked from the panel:
+  the teacher asks a question as a student would and sees the answer,
+  the materials it links to and the fragments it read. Nothing is posted
+  or stored as a draft; the AI call is logged as `preview` with the
+  teacher's id and does not count for the daily limit.
+- **What the assistant could read.** Each indexing records what it got
+  from every activity and file: read (with the number of fragments),
+  empty, scanned PDF without text, video or other media, unsupported
+  file, unreadable, link (name and description only) or hidden. The
+  panel shows the list folded, with the problems first. New table
+  `local_aiforumassist_source`.
+- **Notes for Tiko.** A course setting for what students ask that is
+  not in the materials (up to 10,000 characters). They go to the AI as a
+  "teacher's notes" section of the prompt. When a teacher publishes an
+  answer to a question the assistant could not answer, the review page
+  offers to add the question and answer to the notes, with students'
+  names removed.
+- **Feedback under the answers.** Below each answer Tiko posts, the
+  student who asked can say it helped or that they would rather a
+  teacher answered (a confirmation page, then a POST with sesskey).
+  Asking for a teacher notifies the teachers at once with a link to the
+  answer, puts the request in the panel until a teacher replies, and
+  keeps Tiko out of that discussion. The panel and the privacy export
+  show the feedback.
+- **@Tiko and #noIA.** A post that mentions the assistant by its name
+  (any case or accents; the whole name, without spaces, or its first
+  word) is answered without waiting and even when it does not look like
+  a question. `#noIA`, `#noAI` or `#sinIA` keeps the assistant out of the
+  discussion until someone mentions it.
+- **Repeated questions.** A new discussion that asks what an earlier one
+  in the course's forums already answered (by a teacher, or by Tiko with
+  no request for a teacher) gets a link to it instead of a new answer,
+  without an AI call. The match needs most of the words and the same
+  numbers ("lab 2" is not "lab 3"); the student can mention Tiko if the
+  question is different.
+- **Weekly summary.** A course setting to replace the notification for
+  each answer Tiko posts with a summary every Monday at 07:00: answers
+  posted and drafted, questions left for the teacher, feedback, what is
+  waiting now, the materials cited most and the words that came up most.
+  New scheduled task `send_summaries` and message provider `summary`.
+- **About page.** `about.php` explains the assistant to students: the
+  forums where it is on, what is sent to the AI, @Tiko, #noIA and the
+  feedback links.
+- 39 PHPUnit tests.
+
+### Changed
+
+- **Mode per forum.** The course's "Review answers before they are
+  posted" checkbox is replaced by a choice for each forum: off, the
+  teacher reviews the answers, or Tiko answers by itself. The upgrade
+  keeps what each course had.
+- **Lighter notice.** The full notice is shown the first time a user
+  opens one of a course's forums where the assistant is on, and now
+  tells students about @Tiko and #noIA; after that it is one line with a
+  link to the about page. The courses already seen are kept in the user
+  preference `local_aiforumassist_noticeseen` (exported by the privacy
+  provider).
+- **Answers in the language of the question.** The prompt asks for the
+  language of the student's post, with the course's language only as the
+  fallback.
+- Scanned PDFs are told apart from PDFs that could not be read.
+
 ## [v0.3.0-alpha] — 2026-12-02
 
 ### Added

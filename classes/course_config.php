@@ -27,11 +27,21 @@ class course_config {
     /** Longest waiting time a teacher can choose before the assistant answers: one week. */
     public const MAX_WAIT = WEEKSECS;
 
+    /** Longest teacher's notes, in characters: they go with every question to the AI. */
+    public const MAX_NOTES = 10000;
+
+    /** Forum mode: the teacher reviews each answer before it is published. */
+    public const MODE_DRAFT = 'draft';
+
+    /** Forum mode: the assistant posts its answers straight away. */
+    public const MODE_AUTO = 'auto';
+
     /** Settings of a course that has never been configured. */
     public const DEFAULTS = [
         'enabled' => 0, 'waitseconds' => 7200, 'review' => 1, 'helplevel' => 'guide', 'ainote' => 0,
         'reminders' => 0, 'reminderforumid' => 0, 'reminderday' => 1, 'reminderhour' => 8, 'reminderdays' => 7,
-        'remindermode' => 'draft', 'lastreminder' => 0, 'indexedtime' => 0,
+        'remindermode' => 'draft', 'notes' => null, 'summary' => 0, 'lastsummary' => 0, 'lastreminder' => 0,
+        'indexedtime' => 0,
     ];
 
     /**
@@ -72,33 +82,94 @@ class course_config {
     }
 
     /**
-     * Ids of the course forums where the assistant drafts answers.
+     * Ids of the course forums where the assistant answers questions.
      *
      * @param int $courseid The course.
      * @return int[]
      */
     public static function active_forums(int $courseid): array {
-        global $DB;
-        return array_map('intval', $DB->get_fieldset_select('local_aiforumassist_forum', 'forumid', 'courseid = ?', [$courseid]));
+        return array_keys(self::active_forum_modes($courseid));
     }
 
     /**
-     * Set the course forums where the assistant drafts answers (all others are turned off).
+     * The course forums where the assistant answers questions, with their mode.
      *
      * @param int $courseid The course.
-     * @param int[] $forumids Forums of that course.
+     * @return string[] Forum id => draft | auto.
      */
-    public static function set_active_forums(int $courseid, array $forumids): void {
+    public static function active_forum_modes(int $courseid): array {
         global $DB;
+        $modes = $DB->get_records_menu('local_aiforumassist_forum', ['courseid' => $courseid], 'forumid', 'forumid, mode');
+        return array_map(fn($mode) => $mode === self::MODE_AUTO ? self::MODE_AUTO : self::MODE_DRAFT, $modes);
+    }
+
+    /**
+     * How the assistant answers in a forum.
+     *
+     * @param int $courseid The course.
+     * @param int $forumid The forum.
+     * @return string|null draft | auto, or null when it does not answer there.
+     */
+    public static function forum_mode(int $courseid, int $forumid): ?string {
+        return self::active_forum_modes($courseid)[$forumid] ?? null;
+    }
+
+    /**
+     * Set the course forums where the assistant answers questions (all others are turned off).
+     *
+     * @param int $courseid The course.
+     * @param array $forums Forums of that course: a list of ids, which take the course's default mode (its
+     *     "review" field), or forum id => draft | auto.
+     */
+    public static function set_active_forums(int $courseid, array $forums): void {
+        global $DB;
+        if (array_is_list($forums)) {
+            $default = self::get($courseid)->review ? self::MODE_DRAFT : self::MODE_AUTO;
+            $forums = array_fill_keys(array_map('intval', $forums), $default);
+        }
         $DB->delete_records('local_aiforumassist_forum', ['courseid' => $courseid]);
         $now = time();
-        foreach (array_unique(array_map('intval', $forumids)) as $forumid) {
+        foreach ($forums as $forumid => $mode) {
             if ($DB->record_exists('forum', ['id' => $forumid, 'course' => $courseid])) {
                 $DB->insert_record('local_aiforumassist_forum', (object) [
-                    'courseid' => $courseid, 'forumid' => $forumid, 'mode' => 'draft', 'timemodified' => $now,
+                    'courseid' => $courseid, 'forumid' => (int) $forumid,
+                    'mode' => $mode === self::MODE_AUTO ? self::MODE_AUTO : self::MODE_DRAFT, 'timemodified' => $now,
                 ]);
             }
         }
+    }
+
+    /**
+     * Add a question and the teacher's answer to the teacher's notes, so the assistant can answer it next time.
+     * The student's names are always removed: the notes go to the AI with every question.
+     *
+     * @param int $courseid The course.
+     * @param string $question The student's question (plain text).
+     * @param string $answer The teacher's answer (plain text).
+     * @param int $studentid Who asked.
+     * @return bool False when the notes would be too long.
+     */
+    public static function add_note(int $courseid, string $question, string $answer, int $studentid): bool {
+        [$names, $identifiers] = name_redactor::terms_for_users([$studentid]);
+        $clean = fn(string $text): string => trim(preg_replace('/\s+/u', ' ', name_redactor::redact($text, $names, $identifiers)));
+        $entry = 'Q: ' . $clean($question) . "\nA: " . $clean($answer);
+        $notes = trim((string) self::get($courseid)->notes);
+        $notes = $notes === '' ? $entry : $notes . "\n\n" . $entry;
+        if (\core_text::strlen($notes) > self::MAX_NOTES) {
+            return false;
+        }
+        self::save($courseid, ['notes' => $notes]);
+        return true;
+    }
+
+    /**
+     * Language of a course: its forced language, or the site's.
+     *
+     * @param \stdClass $course The course.
+     * @return string Language code.
+     */
+    public static function language(\stdClass $course): string {
+        return (string) ($course->lang ?: get_config('core', 'lang') ?: 'en');
     }
 
     /**

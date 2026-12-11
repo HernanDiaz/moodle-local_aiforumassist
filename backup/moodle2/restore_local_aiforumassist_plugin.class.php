@@ -42,7 +42,7 @@ class restore_local_aiforumassist_plugin extends restore_local_plugin {
     /** @var stdClass|null Course settings waiting for the new forum ids. */
     private ?stdClass $config = null;
 
-    /** @var int[] Old ids of the forums where the assistant answered. */
+    /** @var array Old ids of the forums where the assistant answered => their mode ('' in older backups). */
     private array $forums = [];
 
     /**
@@ -72,7 +72,7 @@ class restore_local_aiforumassist_plugin extends restore_local_plugin {
      * @param array $data Decoded element data.
      */
     public function process_aiforumassist_forum($data) {
-        $this->forums[] = (int) $data['forumid'];
+        $this->forums[(int) $data['forumid']] = (string) ($data['mode'] ?? '');
     }
 
     /**
@@ -87,14 +87,24 @@ class restore_local_aiforumassist_plugin extends restore_local_plugin {
             $values = array_intersect_key((array) $this->config, \local_aiforumassist\course_config::DEFAULTS);
             // A reminder forum that was not restored falls back to the announcements forum (0).
             $values['reminderforumid'] = $newforum((int) ($values['reminderforumid'] ?? 0));
-            \local_aiforumassist\course_config::save($courseid, ['lastreminder' => 0, 'indexedtime' => 0] + $values);
+            $values = ['lastreminder' => 0, 'lastsummary' => 0, 'indexedtime' => 0] + $values;
+            \local_aiforumassist\course_config::save($courseid, $values);
         }
 
-        $forums = array_filter(array_map($newforum, $this->forums));
+        // Backups made before the mode of each forum existed take the course's review setting.
+        $config = \local_aiforumassist\course_config::get($courseid);
+        $default = $config->review ? \local_aiforumassist\course_config::MODE_DRAFT : \local_aiforumassist\course_config::MODE_AUTO;
+        $forums = [];
+        foreach ($this->forums as $oldid => $mode) {
+            $newid = $newforum((int) $oldid);
+            if ($newid) {
+                $forums[$newid] = $mode !== '' ? $mode : $default;
+            }
+        }
         if ($forums) {
             \local_aiforumassist\course_config::set_active_forums(
                 $courseid,
-                array_merge(\local_aiforumassist\course_config::active_forums($courseid), $forums)
+                $forums + \local_aiforumassist\course_config::active_forum_modes($courseid)
             );
         }
 

@@ -73,7 +73,21 @@ if ($data = $form->get_data()) {
     } else {
         publisher::publish_answer($draft, $data->message['text'], $note);
     }
-    redirect($panelurl, get_string('draft_published', 'local_aiforumassist'), null, \core\output\notification::NOTIFY_SUCCESS);
+    $message = get_string('draft_published', 'local_aiforumassist');
+    $type = \core\output\notification::NOTIFY_SUCCESS;
+    if ($draft->kind === 'question' && !empty($data->addtonotes)) {
+        $post = $DB->get_record('forum_posts', ['id' => $draft->postid]);
+        $question = $post ? $post->subject . '. ' . html_to_text($post->message, 0, false) : $draft->subject;
+        $answer = html_to_text($data->message['text'], 0, false);
+        $name = \local_aiforumassist\tiko::name();
+        if (course_config::add_note($course->id, $question, $answer, (int) $draft->authorid)) {
+            $message .= ' ' . get_string('draft_addedtonotes', 'local_aiforumassist', $name);
+        } else {
+            $message .= ' ' . get_string('draft_notesfull', 'local_aiforumassist', $name);
+            $type = \core\output\notification::NOTIFY_WARNING;
+        }
+    }
+    redirect($panelurl, $message, null, $type);
 }
 
 echo $OUTPUT->header();
@@ -104,6 +118,7 @@ if ($draft->kind === 'question') {
     );
 } else {
     $intro = $draft->kind === 'reminder' ? 'draft_intro_reminder' : 'draft_intro_answer';
+    $intro = $draft->reason === 'duplicate' ? 'draft_intro_duplicate' : $intro;
     echo $OUTPUT->notification(get_string($intro, 'local_aiforumassist'), \core\output\notification::NOTIFY_INFO, false);
 }
 

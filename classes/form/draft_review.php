@@ -25,6 +25,9 @@ require_once($CFG->libdir . '/formslib.php');
  *
  * Custom data: draft (row), forcenote (bool), defaultnote (bool).
  *
+ * For a question the assistant could not answer, the teacher can also add their answer to the notes for the
+ * assistant, so it can answer the same question next time.
+ *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -53,6 +56,13 @@ class draft_review extends \moodleform {
         if (!empty($this->_customdata['forcenote'])) {
             $mform->setDefault('ainote', 1);
             $mform->freeze('ainote');
+        }
+
+        if ($draft->kind === 'question') {
+            $name = \local_aiforumassist\tiko::name();
+            $mform->addElement('advcheckbox', 'addtonotes', get_string('draft_addtonotes', 'local_aiforumassist', $name));
+            $mform->addHelpButton('addtonotes', 'draft_addtonotes', 'local_aiforumassist', '', false, $name);
+            $mform->setDefault('addtonotes', $draft->reason === 'not_in_materials' ? 1 : 0);
         }
 
         $buttons = [

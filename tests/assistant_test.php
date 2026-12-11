@@ -69,8 +69,8 @@ final class assistant_test extends \advanced_testcase {
         $question = $plugin->create_question($setup['forum'], $setup['student'], 'Dropout', '<p>What is dropout?</p>');
         $this->assertSame(responder::POSTED, responder::process((int) $question->firstpost));
         $post = $DB->get_record('forum_posts', ['discussion' => $question->id, 'userid' => $id], '*', MUST_EXIST);
-        $this->assertStringEndsWith('<p><em>I am Nova, an AI assistant. This answer was written automatically and may '
-            . 'contain mistakes; your teacher can see it.</em></p>', $post->message);
+        $this->assertStringContainsString('<p><em>I am Nova, an AI assistant. This answer was written automatically and '
+            . 'may contain mistakes; your teacher can see it.</em></p>', $post->message);
         $this->assertStringContainsString('You are Nova, ', $ai->prompts[0]);
         $this->assertSame('Nova answered a question in Deep Learning', $messages->get_messages()[0]->subject);
 
@@ -106,8 +106,9 @@ final class assistant_test extends \advanced_testcase {
     }
 
     /**
-     * Whoever opens a forum where the assistant answers is told so, and whether names are removed; other forums,
-     * disabled courses and visitors who are not logged in get no notice.
+     * Whoever opens a forum where the assistant answers is told so, whether names are removed, and how to call it
+     * or keep it away: in full the first time in a course, then in one line with a link to the full text. Other
+     * forums, disabled courses and visitors who are not logged in get no notice.
      */
     public function test_forum_notice(): void {
         $this->resetAfterTest();
@@ -117,14 +118,27 @@ final class assistant_test extends \advanced_testcase {
         set_config('redactnames', 1, 'local_aiforumassist');
 
         $this->setUser($setup['student']);
+        $this->assertSame([], $this->notices($other));
         $notices = $this->notices($setup['forum']);
         $this->assertCount(1, $notices);
         $this->assertStringStartsWith('In this forum, Tiko, an AI assistant, reads the posts', $notices[0]);
-        $this->assertStringEndsWith("Students' names are removed first.", $notices[0]);
-        $this->assertSame([], $this->notices($other));
+        $this->assertStringContainsString("Students' names are removed first.", $notices[0]);
+        $this->assertStringEndsWith('Write @Tiko in your post to get an answer without waiting, or #noIA if you do not want '
+            . 'it to answer.', $notices[0]);
+        $this->assertEquals($setup['course']->id, get_user_preferences(hook_callbacks::NOTICE_PREFERENCE));
 
+        // From then on, one line with a link to the full text.
+        $short = $this->notices($setup['forum']);
+        $this->assertCount(1, $short);
+        $this->assertStringStartsWith('Tiko (AI assistant) answers questions in this forum. <a href=', $short[0]);
+        $this->assertStringContainsString('/local/aiforumassist/about.php?courseid=' . $setup['course']->id, $short[0]);
+        $this->assertStringNotContainsString("names are removed", hook_callbacks::short_notice((int) $setup['course']->id));
         set_config('redactnames', 0, 'local_aiforumassist');
-        $this->assertStringEndsWith('teachers see everything it writes.', $this->notices($setup['forum'])[0]);
+        $this->assertStringNotContainsString('names are removed', hook_callbacks::full_notice());
+
+        // Another student still gets the full notice first.
+        $this->setUser($generator->create_and_enrol($setup['course'], 'student'));
+        $this->assertStringStartsWith('In this forum, Tiko', $this->notices($setup['forum'])[0]);
 
         course_config::save((int) $setup['course']->id, ['enabled' => 0]);
         $this->assertSame([], $this->notices($setup['forum']));
@@ -153,7 +167,7 @@ final class assistant_test extends \advanced_testcase {
         $PAGE->set_url('/mod/forum/view.php', ['id' => $cm->id]);
         $PAGE->set_cm($cm, $course);
         hook_callbacks::before_http_headers(new \core\hook\output\before_http_headers($PAGE->get_renderer('core')));
-        return array_map(fn($notice) => $notice->get_message(), \core\notification::fetch());
+        return array_map(fn($notice) => html_entity_decode($notice->get_message(), ENT_QUOTES), \core\notification::fetch());
     }
 
     /**
@@ -205,8 +219,9 @@ final class assistant_test extends \advanced_testcase {
     }
 
     /**
-     * A copy of a course keeps the assistant's settings and active forums, with the new forum ids; what belongs to
-     * the original (last reminder, index time) starts again, and the copy's materials are queued for indexing.
+     * A copy of a course keeps the assistant's settings, notes and active forums with their modes, with the new forum
+     * ids; what belongs to the original (last reminder and summary, index time) starts again, and the copy's
+     * materials are queued for indexing.
      */
     public function test_backup_and_restore(): void {
         global $DB;
@@ -215,11 +230,14 @@ final class assistant_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $setup = $generator->get_plugin_generator('local_aiforumassist')->create_course_with_forum([
             'review' => 0, 'waitseconds' => 60, 'helplevel' => 'explain', 'reminders' => 1, 'remindermode' => 'auto',
+            'notes' => 'Office hours: Tuesdays.', 'summary' => 1, 'lastsummary' => 789,
         ]);
         $course = $setup['course'];
         $news = $generator->create_module('forum', ['course' => $course->id, 'name' => 'News']);
-        $generator->create_module('forum', ['course' => $course->id, 'name' => 'Social']);
+        $social = $generator->create_module('forum', ['course' => $course->id, 'name' => 'Social']);
+        $generator->create_module('forum', ['course' => $course->id, 'name' => 'Off']);
         course_config::save((int) $course->id, ['reminderforumid' => $news->id, 'lastreminder' => 123, 'indexedtime' => 456]);
+        course_config::set_active_forums((int) $course->id, [(int) $setup['forum']->id => 'auto', (int) $social->id => 'draft']);
 
         $copyid = $this->copy_course($course);
 
@@ -231,12 +249,18 @@ final class assistant_test extends \advanced_testcase {
         $this->assertSame('explain', $config->helplevel);
         $this->assertEquals(1, $config->reminders);
         $this->assertSame('auto', $config->remindermode);
+        $this->assertSame('Office hours: Tuesdays.', $config->notes);
+        $this->assertEquals(1, $config->summary);
+        $this->assertEquals(0, $config->lastsummary);
         $this->assertEquals(0, $config->lastreminder);
         $this->assertEquals(0, $config->indexedtime);
         $forums = $DB->get_records_menu('forum', ['course' => $copyid], '', 'name, id');
-        $this->assertSame([(int) $forums['Questions']], course_config::active_forums($copyid));
+        $this->assertSame(
+            [(int) $forums['Questions'] => 'auto', (int) $forums['Social'] => 'draft'],
+            course_config::active_forum_modes($copyid)
+        );
         $this->assertEquals($forums['News'], $config->reminderforumid);
-        $this->assertSame([(int) $setup['forum']->id], course_config::active_forums((int) $course->id));
+        $this->assertSame([(int) $setup['forum']->id, (int) $social->id], course_config::active_forums((int) $course->id));
 
         $tasks = \core\task\manager::get_adhoc_tasks('\\local_aiforumassist\\task\\reindex_course');
         $courses = array_map(fn($task) => (int) $task->get_custom_data()->courseid, $tasks);

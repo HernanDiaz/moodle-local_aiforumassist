@@ -47,13 +47,18 @@ class course_settings extends \moodleform {
         $mform->addElement('advcheckbox', 'enabled', get_string('settings_enabled', 'local_aiforumassist'));
         $mform->addHelpButton('enabled', 'settings_enabled', 'local_aiforumassist');
 
+        $assistant = \local_aiforumassist\tiko::name();
         if ($forums) {
-            $checkboxes = [];
+            $mform->addElement('static', 'forumsheading', get_string('settings_forums', 'local_aiforumassist'));
+            $mform->addHelpButton('forumsheading', 'settings_forums', 'local_aiforumassist', '', false, $assistant);
+            $modes = [
+                '' => get_string('settings_forummode_off', 'local_aiforumassist'),
+                'draft' => get_string('settings_forummode_draft', 'local_aiforumassist'),
+                'auto' => get_string('settings_forummode_auto', 'local_aiforumassist', $assistant),
+            ];
             foreach ($forums as $id => $name) {
-                $checkboxes[] = $mform->createElement('advcheckbox', 'forum_' . $id, '', $name);
+                $mform->addElement('select', 'forum_' . $id, $name, $modes);
             }
-            $mform->addGroup($checkboxes, 'forumsgroup', get_string('settings_forums', 'local_aiforumassist'), '<br>', false);
-            $mform->addHelpButton('forumsgroup', 'settings_forums', 'local_aiforumassist');
         } else {
             $mform->addElement(
                 'static',
@@ -68,9 +73,6 @@ class course_settings extends \moodleform {
         ]);
         $mform->addHelpButton('waitseconds', 'settings_wait', 'local_aiforumassist');
 
-        $mform->addElement('advcheckbox', 'review', get_string('settings_review', 'local_aiforumassist'));
-        $mform->addHelpButton('review', 'settings_review', 'local_aiforumassist');
-
         $mform->addElement('select', 'helplevel', get_string('settings_helplevel', 'local_aiforumassist'), [
             'guide' => get_string('settings_helplevel_guide', 'local_aiforumassist'),
             'explain' => get_string('settings_helplevel_explain', 'local_aiforumassist'),
@@ -83,8 +85,18 @@ class course_settings extends \moodleform {
             $mform->setDefault('ainote', 1);
             $mform->freeze('ainote');
         }
-        // Tiko's own posts always carry their fixed note; this one is for replies the teacher publishes.
-        $mform->hideIf('ainote', 'review', 'notchecked');
+
+        $mform->addElement('textarea', 'notes', get_string('settings_notes', 'local_aiforumassist', $assistant), [
+            'rows' => 8, 'cols' => 70,
+        ]);
+        $mform->setType('notes', PARAM_TEXT);
+        $mform->addHelpButton('notes', 'settings_notes', 'local_aiforumassist', '', false, $assistant);
+
+        $mform->addElement('select', 'summary', get_string('settings_summary', 'local_aiforumassist'), [
+            0 => get_string('settings_summary_each', 'local_aiforumassist'),
+            1 => get_string('settings_summary_weekly', 'local_aiforumassist'),
+        ]);
+        $mform->addHelpButton('summary', 'settings_summary', 'local_aiforumassist', '', false, $assistant);
 
         $mform->addElement('header', 'remindersheader', get_string('settings_reminders', 'local_aiforumassist'));
         $mform->addElement('advcheckbox', 'reminders', get_string('settings_reminders_enabled', 'local_aiforumassist'));
@@ -119,7 +131,7 @@ class course_settings extends \moodleform {
     }
 
     /**
-     * The waiting time must be between none and a week.
+     * The waiting time must be between none and a week, and the notes must fit in the prompt.
      *
      * @param array $data Submitted data.
      * @param array $files Submitted files.
@@ -131,6 +143,12 @@ class course_settings extends \moodleform {
         $max = \local_aiforumassist\course_config::MAX_WAIT;
         if ($wait < 0 || $wait > $max) {
             $errors['waitseconds'] = get_string('settings_wait_range', 'local_aiforumassist', format_time($max));
+        }
+        $notes = \core_text::strlen((string) ($data['notes'] ?? ''));
+        if ($notes > \local_aiforumassist\course_config::MAX_NOTES) {
+            $errors['notes'] = get_string('settings_notes_toolong', 'local_aiforumassist', (object) [
+                'max' => \local_aiforumassist\course_config::MAX_NOTES, 'length' => $notes,
+            ]);
         }
         return $errors;
     }

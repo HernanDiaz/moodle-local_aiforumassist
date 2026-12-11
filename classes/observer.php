@@ -67,7 +67,9 @@ class observer {
     }
 
     /**
-     * Queue a post for an answer after the course's waiting time, if the assistant works in its forum.
+     * Queue a post for an answer after the course's waiting time, if the assistant works in its forum. A post
+     * that calls the assistant by its name ("@Tiko") is answered without waiting; one that asks it not to answer
+     * ("#noIA") is not queued.
      *
      * @param int $postid The post.
      * @param \stdClass $discussion Its discussion.
@@ -78,14 +80,20 @@ class observer {
         if (!$course || !course_config::answers_in_forum($course, (int) $discussion->forum)) {
             return;
         }
-        $userid = (int) $DB->get_field('forum_posts', 'userid', ['id' => $postid]);
+        $post = $DB->get_record('forum_posts', ['id' => $postid], 'id, userid, subject, message');
+        $userid = $post ? (int) $post->userid : 0;
         $context = \context_course::instance($course->id);
         if (!$userid || $userid === tiko::user_id() || course_config::is_teaching_staff($userid, $context)) {
             return;
         }
+        $text = $post->subject . "\n" . $post->message;
+        $mentioned = tiko::is_mentioned($text);
+        if (!$mentioned && tiko::is_declined($text)) {
+            return;
+        }
         $task = new task\answer_question();
         $task->set_custom_data(['postid' => $postid]);
-        $wait = max(0, min(course_config::MAX_WAIT, (int) course_config::get((int) $course->id)->waitseconds));
+        $wait = $mentioned ? 0 : max(0, min(course_config::MAX_WAIT, (int) course_config::get((int) $course->id)->waitseconds));
         $task->set_next_run_time(time() + $wait);
         \core\task\manager::queue_adhoc_task($task);
     }

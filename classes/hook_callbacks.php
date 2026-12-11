@@ -24,10 +24,17 @@ namespace local_aiforumassist;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class hook_callbacks {
+    /** User preference: courses whose full notice the user has already seen, comma-separated. */
+    public const NOTICE_PREFERENCE = 'local_aiforumassist_noticeseen';
+
+    /** Most courses remembered in the preference. */
+    private const NOTICE_COURSES = 100;
+
     /**
      * In a forum where the assistant answers questions, tell whoever opens it (the forum, a discussion, the
      * posting form) that an AI reads the questions and that they are sent to the site's AI service, before
-     * they write anything. Shown as an information notice at the top of the page.
+     * they write anything. Shown as an information notice at the top of the page: in full the first time in
+     * each course, and then as one line with a link to the full text.
      *
      * @param \core\hook\output\before_http_headers $hook The hook.
      */
@@ -40,10 +47,51 @@ class hook_callbacks {
         if (!$cm || $cm->modname !== 'forum' || !course_config::answers_in_forum($PAGE->course, (int) $cm->instance)) {
             return;
         }
+        $courseid = (int) $PAGE->course->id;
+        $seen = self::seen_courses();
+        if (in_array($courseid, $seen, true)) {
+            \core\notification::info(self::short_notice($courseid));
+            return;
+        }
+        \core\notification::info(s(self::full_notice()));
+        $seen[] = $courseid;
+        set_user_preference(self::NOTICE_PREFERENCE, implode(',', array_slice($seen, -self::NOTICE_COURSES)));
+    }
+
+    /**
+     * The full notice: what the assistant does, where the posts go, and how to call it or keep it away.
+     *
+     * @return string Plain text.
+     */
+    public static function full_notice(): string {
         $notice = get_string('forum_notice', 'local_aiforumassist', tiko::name());
         if (name_redactor::is_enabled()) {
             $notice .= ' ' . get_string('forum_notice_names', 'local_aiforumassist');
         }
-        \core\notification::info($notice);
+        return $notice . ' ' . get_string('forum_notice_howto', 'local_aiforumassist', tiko::name());
+    }
+
+    /**
+     * The one-line notice, with a link to the full text.
+     *
+     * @param int $courseid The course.
+     * @return string HTML.
+     */
+    public static function short_notice(int $courseid): string {
+        $link = \html_writer::link(
+            new \moodle_url('/local/aiforumassist/about.php', ['courseid' => $courseid]),
+            get_string('forum_notice_more', 'local_aiforumassist')
+        );
+        return s(get_string('forum_notice_short', 'local_aiforumassist', tiko::name())) . ' ' . $link;
+    }
+
+    /**
+     * Courses whose full notice the current user has seen.
+     *
+     * @return int[]
+     */
+    private static function seen_courses(): array {
+        $value = (string) get_user_preferences(self::NOTICE_PREFERENCE, '');
+        return array_values(array_filter(array_map('intval', explode(',', $value))));
     }
 }

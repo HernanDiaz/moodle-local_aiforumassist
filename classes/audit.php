@@ -30,16 +30,24 @@ class audit {
      * Record an AI call.
      *
      * @param int $courseid Course.
-     * @param string $action answer | reminder.
+     * @param string $action answer | reminder | preview.
      * @param string $prompt Prompt sent (student names already replaced).
      * @param result $result Outcome of the call.
      * @param int $draftid Draft it produced, if any.
+     * @param int $userid Teacher who made the call (a preview), or 0 for the assistant's own work.
      * @return int Log row id.
      */
-    public static function ai_call(int $courseid, string $action, string $prompt, result $result, int $draftid = 0): int {
+    public static function ai_call(
+        int $courseid,
+        string $action,
+        string $prompt,
+        result $result,
+        int $draftid = 0,
+        int $userid = 0
+    ): int {
         global $DB;
         return (int) $DB->insert_record('local_aiforumassist_log', (object) [
-            'courseid' => $courseid, 'draftid' => $draftid, 'userid' => 0, 'action' => $action,
+            'courseid' => $courseid, 'draftid' => $draftid, 'userid' => $userid, 'action' => $action,
             'provider' => $result->provider, 'model' => $result->model, 'prompthash' => hash('sha256', $prompt),
             'prompt' => $prompt, 'response' => $result->success ? $result->text : null,
             'tokensin' => $result->tokensin, 'tokensout' => $result->tokensout, 'durationms' => $result->durationms,

@@ -51,6 +51,49 @@ class tiko {
     }
 
     /**
+     * Whether a post calls the assistant by its name: "@Tiko", without case or accents. A name of several words
+     * can be written whole, with or without spaces, or by its first word.
+     *
+     * @param string $text Subject and message of the post (HTML or plain text).
+     * @return bool
+     */
+    public static function is_mentioned(string $text): bool {
+        $plain = self::fold(html_to_text($text, 0, false));
+        $words = preg_split('/\s+/u', self::fold(self::name()), -1, PREG_SPLIT_NO_EMPTY);
+        if (!$words) {
+            return false;
+        }
+        $forms = array_unique([implode(' ', $words), implode('', $words), $words[0]]);
+        foreach ($forms as $form) {
+            if (preg_match('/(?<![\p{L}\p{N}_@])@' . preg_quote($form, '/') . '(?![\p{L}\p{N}_])/u', $plain)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether a post asks the assistant not to answer: "#noIA", "#noAI" or "#sinIA", without case.
+     *
+     * @param string $text Subject and message of the post (HTML or plain text).
+     * @return bool
+     */
+    public static function is_declined(string $text): bool {
+        $pattern = '/(?<![\p{L}\p{N}_])#(?:no|sin)[-_]?(?:ia|ai)(?![\p{L}\p{N}_])/iu';
+        return preg_match($pattern, html_to_text($text, 0, false)) === 1;
+    }
+
+    /**
+     * Lower case without accents, for comparing names.
+     *
+     * @param string $text Text.
+     * @return string
+     */
+    private static function fold(string $text): string {
+        return \core_text::specialtoascii(\core_text::strtolower($text));
+    }
+
+    /**
      * Id of the assistant's user, created when it does not exist.
      *
      * @return int

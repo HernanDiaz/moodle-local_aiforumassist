@@ -22,6 +22,7 @@ use local_aiforumassist\content\course_facts;
 use local_aiforumassist\content\indexer;
 use local_aiforumassist\content\retriever;
 use local_aiforumassist\course_config;
+use local_aiforumassist\feedback;
 use local_aiforumassist\name_redactor;
 use local_aiforumassist\notifier;
 use local_aiforumassist\publisher;
@@ -31,8 +32,13 @@ use local_aiforumassist\tiko;
  * Turns a student's forum question into an answer, or into a notice that the question needs the teacher
  * (not in the materials, a graded task, the AI failed, the daily limit).
  *
- * With the course's teacher review on, the answer is a draft the teacher publishes. With it off, Tiko
- * posts it in the forum straight away, unless a teacher has already taken part in the discussion.
+ * In forums where the teacher reviews the answers, the answer is a draft the teacher publishes. In forums where
+ * the assistant answers by itself, it posts the answer straight away, unless a teacher has already taken part in
+ * the discussion. A question already answered in an earlier discussion gets a link to it instead of an answer.
+ *
+ * Students can call the assistant by its name ("@Tiko") to have a post answered even when it does not look
+ * like a question, and write "#noIA" so that it does not answer; after asking for a teacher instead of the
+ * assistant, it stays out of the discussion unless they call it again.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -41,13 +47,16 @@ use local_aiforumassist\tiko;
 class responder {
     /** Outcomes of process(), for logs and tests. */
     public const DRAFTED = 'drafted';
-    /** Tiko posted the answer in the forum (teacher review off). */
+    /** The assistant posted the answer in the forum. */
     public const POSTED = 'posted';
     /** The question needs the teacher (a draft of kind "question" was stored). */
     public const NEEDS_TEACHER = 'needs_teacher';
     /** The post is not a question. */
     public const NOT_QUESTION = 'not_question';
-    /** Nothing to do: the post is gone, the forum is off, a teacher answered, or it was handled already. */
+    /**
+     * Nothing to do: the post is gone, the forum is off, a teacher answered, it was handled already, or the
+     * student asked the assistant not to answer or asked for a teacher.
+     */
     public const SKIPPED = 'skipped';
     /** The AI provider failed for a passing reason (rate limit, server error, network): try again later. */
     public const RETRY = 'retry';
@@ -67,7 +76,10 @@ class responder {
         }
         $course = get_course($discussion->course);
         $config = course_config::get((int) $course->id);
-        if (!course_config::answers_in_forum($course, (int) $discussion->forum)) {
+        $mode = course_config::answers_in_forum($course, (int) $discussion->forum)
+            ? course_config::forum_mode((int) $course->id, (int) $discussion->forum)
+            : null;
+        if (!$mode) {
             return self::SKIPPED;
         }
         $context = \context_course::instance($course->id);
@@ -86,8 +98,25 @@ class responder {
                 return self::SKIPPED; // A teacher already answered.
             }
         }
-        if (!detector::is_question((string) $post->subject, (string) $post->message)) {
+        $earlier = array_filter($thread, fn($other) => $other->created < $post->created || $other->id == $post->id);
+        $mentioned = tiko::is_mentioned($post->subject . "\n" . $post->message);
+        if (!$mentioned && (self::declined($earlier) || feedback::escalated((int) $discussion->id))) {
+            return self::SKIPPED;
+        }
+        if (!$mentioned && !detector::is_question((string) $post->subject, (string) $post->message)) {
             return self::NOT_QUESTION;
+        }
+
+        // The assistant posts by itself only in forums where it answers directly, and while no teacher is in the
+        // discussion.
+        $direct = $mode === course_config::MODE_AUTO && !self::teacher_in_thread($thread, $context);
+        if (!$mentioned && !$post->parent) {
+            $same = duplicates::find($course, $discussion, (string) $post->subject, (string) $post->message);
+            if ($same) {
+                $message = duplicates::message($same, $direct, course_config::language($course));
+                $draft = self::store($course, $discussion, $post, 'answer', 'duplicate', $message, []);
+                return self::deliver($draft, $direct, $config);
+            }
         }
 
         $limit = (int) get_config('local_aiforumassist', 'dailylimit');
@@ -99,22 +128,8 @@ class responder {
         if (!$config->indexedtime) {
             indexer::index_course((int) $course->id);
         }
-        // Tiko posts by itself only when the teacher turned the review off and no teacher is in the discussion.
-        $direct = !$config->review && !self::teacher_in_thread($thread, $context);
-        $earlier = array_filter($thread, fn($other) => $other->created < $post->created || $other->id == $post->id);
         [$promptthread, $query] = self::thread_for_prompt($earlier, $context);
-        $chunks = retriever::search((int) $course->id, $query);
-        $facts = course_facts::build($course, time());
-        $language = $course->lang ?: get_config('core', 'lang') ?: 'en';
-        $prompt = prompt::build(
-            $facts['text'],
-            $chunks,
-            $promptthread,
-            $language,
-            (string) $config->helplevel,
-            (string) get_config('local_aiforumassist', 'instruction'),
-            $direct
-        );
+        [$prompt, $chunks, $facts, $language] = self::build_prompt($course, $config, $promptthread, $query, $direct);
 
         $result = client::generate($context->id, tiko::user_id(), $prompt);
         $logid = audit::ai_call((int) $course->id, 'answer', $prompt, $result);
@@ -131,7 +146,8 @@ class responder {
             return self::NOT_QUESTION;
         }
         if ($answer->gradedtask || !$answer->answerable) {
-            $draftid = self::store_question($course, $discussion, $post, $answer->gradedtask ? 'graded_task' : 'not_in_materials');
+            $reason = $answer->gradedtask ? 'graded_task' : 'not_in_materials';
+            $draftid = self::store_question($course, $discussion, $post, $reason);
             audit::set_draft($logid, $draftid);
             return self::NEEDS_TEACHER;
         }
@@ -147,18 +163,130 @@ class responder {
             $sources
         );
         audit::set_draft($logid, $draft->id);
+        return self::deliver($draft, $direct, $config);
+    }
+
+    /**
+     * What the assistant would answer to a question, so the teacher can try it: nothing is stored, posted or
+     * notified. The AI call is logged as "preview", made for the teacher, and does not count for the daily limit.
+     *
+     * @param \stdClass $course The course.
+     * @param string $question The question, as a student would write it (plain text).
+     * @param int $userid The teacher trying it.
+     * @return \stdClass isquestion (whether the question detector picks it up), duplicate (earlier discussion
+     *     it would point to, or null), outcome (answer | not_question | graded_task | not_in_materials | ai_error),
+     *     html (the answer with its sources), fragments (titles of the excerpts sent to the AI), error (or null).
+     */
+    public static function preview(\stdClass $course, string $question, int $userid): \stdClass {
+        $config = course_config::get((int) $course->id);
+        if (!$config->indexedtime) {
+            indexer::index_course((int) $course->id);
+        }
+        $question = trim($question);
+        $thread = [['role' => 'student', 'time' => userdate(time(), '%Y-%m-%d %H:%M'), 'subject' => '', 'text' => $question]];
+        $direct = in_array(course_config::MODE_AUTO, course_config::active_forum_modes((int) $course->id), true);
+        [$prompt, $chunks, $facts, $language] = self::build_prompt($course, $config, $thread, $question, $direct);
+
+        $result = client::generate(\context_course::instance($course->id)->id, $userid, $prompt);
+        audit::ai_call((int) $course->id, 'preview', $prompt, $result, 0, $userid);
+
+        $out = (object) [
+            'isquestion' => detector::is_question('', s($question)),
+            'duplicate' => duplicates::find($course, null, '', s($question)),
+            'outcome' => 'ai_error',
+            'html' => '',
+            'fragments' => array_map(fn($chunk) => (string) $chunk->title, array_values($chunks)),
+            'error' => $result->success ? null : (string) $result->error,
+        ];
+        $answer = $result->success ? answer::parse($result->text) : null;
+        if (!$answer) {
+            return $out;
+        }
+        if (!$answer->isquestion) {
+            $out->outcome = 'not_question';
+        } else if ($answer->gradedtask) {
+            $out->outcome = 'graded_task';
+        } else if (!$answer->answerable) {
+            $out->outcome = 'not_in_materials';
+        } else {
+            $out->outcome = 'answer';
+            $sources = self::sources($answer->sources, array_values($chunks), $facts['activities']);
+            $out->html = self::html($answer->text, $sources, $language);
+        }
+        return $out;
+    }
+
+    /**
+     * The prompt for a discussion, with the fragments, the fact sheet and the course language it was built with.
+     *
+     * @param \stdClass $course The course.
+     * @param \stdClass $config The course's settings.
+     * @param array[] $thread Posts for the prompt (thread_for_prompt()).
+     * @param string $query Text to search the materials with.
+     * @param bool $direct The assistant posts the answer itself.
+     * @return array{0: string, 1: \stdClass[], 2: array, 3: string}
+     */
+    private static function build_prompt(
+        \stdClass $course,
+        \stdClass $config,
+        array $thread,
+        string $query,
+        bool $direct
+    ): array {
+        $chunks = retriever::search((int) $course->id, $query);
+        $facts = course_facts::build($course, time());
+        $language = course_config::language($course);
+        $prompt = prompt::build(
+            $facts['text'],
+            $chunks,
+            $thread,
+            $language,
+            (string) $config->helplevel,
+            (string) get_config('local_aiforumassist', 'instruction'),
+            $direct,
+            (string) $config->notes
+        );
+        return [$prompt, $chunks, $facts, $language];
+    }
+
+    /**
+     * Post an answer as the assistant, or leave it to the teacher, and tell the teachers.
+     *
+     * @param \stdClass $draft The answer.
+     * @param bool $direct The assistant posts it.
+     * @param \stdClass $config The course's settings (with a weekly summary, no notification per answer).
+     * @return string POSTED or DRAFTED.
+     */
+    private static function deliver(\stdClass $draft, bool $direct, \stdClass $config): string {
         if ($direct) {
             try {
                 $postid = publisher::autopost_answer($draft);
-                notifier::posted($draft, $postid);
+                if (!$config->summary) {
+                    notifier::posted($draft, $postid);
+                }
                 return self::POSTED;
             } catch (\Throwable $e) {
                 // The draft stays pending, so the teacher still gets the answer to publish.
-                debugging('local_aiforumassist: Tiko could not post the answer: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                debugging('local_aiforumassist: the assistant could not post the answer: ' . $e->getMessage(), DEBUG_DEVELOPER);
             }
         }
         notifier::pending($draft);
         return self::DRAFTED;
+    }
+
+    /**
+     * Whether a post of the discussion so far asks the assistant not to answer ("#noIA").
+     *
+     * @param \stdClass[] $posts Posts up to the question.
+     * @return bool
+     */
+    private static function declined(array $posts): bool {
+        foreach ($posts as $post) {
+            if (tiko::is_declined($post->subject . "\n" . $post->message)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -312,7 +440,7 @@ class responder {
      * @param \stdClass $discussion Discussion.
      * @param \stdClass $post The student's post.
      * @param string $kind answer | question.
-     * @param string|null $reason Why it needs the teacher (kind question).
+     * @param string|null $reason Why it needs the teacher (kind question), or duplicate (kind answer).
      * @param string|null $message Drafted HTML (kind answer).
      * @param array[] $sources Sources of the answer.
      * @return \stdClass The stored row.
@@ -334,8 +462,8 @@ class responder {
             'courseid' => $course->id, 'kind' => $kind, 'status' => 'pending', 'forumid' => $discussion->forum,
             'discussionid' => $discussion->id, 'postid' => $post->id, 'authorid' => $post->userid, 'reason' => $reason,
             'subject' => \core_text::substr($subject, 0, 255), 'message' => $message,
-            'sources' => $sources ? json_encode($sources) : null, 'publishedpostid' => 0, 'decidedby' => 0,
-            'timedecided' => 0, 'timecreated' => $now, 'timemodified' => $now,
+            'sources' => $sources ? json_encode($sources) : null, 'feedback' => null, 'timefeedback' => 0,
+            'publishedpostid' => 0, 'decidedby' => 0, 'timedecided' => 0, 'timecreated' => $now, 'timemodified' => $now,
         ];
         $draft->id = $DB->insert_record('local_aiforumassist_draft', $draft);
         return $draft;

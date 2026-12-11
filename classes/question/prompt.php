@@ -16,10 +16,13 @@
 
 namespace local_aiforumassist\question;
 
+use local_aiforumassist\course_config;
+
 /**
  * The prompt that asks the AI to draft an answer to a student's forum question.
  *
- * The instructions are in English (models follow them best); the answer is written in the course's language.
+ * The instructions are in English (models follow them best); the answer is written in the language of the
+ * student's post, or in the course's language when that cannot be told.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -32,10 +35,11 @@ class prompt {
      * @param string $facts Course fact sheet (course_facts::build()).
      * @param \stdClass[] $chunks Material fragments, in the order they are labelled S1, S2...
      * @param array[] $thread Posts of the discussion up to the question: role, time, subject, text (names replaced).
-     * @param string $language Language code the answer must be written in.
+     * @param string $language Language code of the course, for posts whose language cannot be told.
      * @param string $helplevel guide | explain.
      * @param string $instruction Institution-wide instruction from the site settings ('' for none).
      * @param bool $direct The reply is posted by the assistant straight away, not reviewed by the teacher first.
+     * @param string $notes The teacher's notes for the assistant ('' for none).
      * @return string
      */
     public static function build(
@@ -45,7 +49,8 @@ class prompt {
         string $language,
         string $helplevel,
         string $instruction = '',
-        bool $direct = false
+        bool $direct = false,
+        string $notes = ''
     ): string {
         $help = $helplevel === 'explain'
             ? 'You may explain concepts in detail, with examples, as long as the materials support the explanation.'
@@ -64,25 +69,32 @@ class prompt {
             . ", the teaching assistant of a Moodle course. A student asked something in a course forum.\n"
             . $who
             . "Rules:\n"
-            . "1. Use ONLY the course information below: the course facts and the excerpts of the course materials.\n"
-            . "   If they do not contain what is needed to answer, set \"answerable\" to false and leave \"answer\" empty.\n"
-            . "   Never fill gaps with outside knowledge, and never invent dates, rules or requirements.\n"
+            . "1. Use ONLY the course information below: the course facts, the teacher's notes and the excerpts of\n"
+            . "   the course materials. If they do not contain what is needed to answer, set \"answerable\" to false\n"
+            . "   and leave \"answer\" empty. Never fill gaps with outside knowledge, and never invent dates, rules or\n"
+            . "   requirements.\n"
             . "2. If the student asks for the solution, answers or code of a graded activity (assignment, quiz, exam,\n"
             . "   final project), set \"graded_task_request\" to true and leave \"answer\" empty.\n"
             . "3. If the post is not a question or a request for help (a greeting, thanks, an opinion, an announcement),\n"
             . "   set \"is_question\" to false.\n"
             . "4. " . $help . "\n"
-            . "5. Write the answer in the language with code \"" . $language . "\", in a friendly, clear tone, addressing the\n"
-            . "   student directly, in at most 200 words. Do not greet with a name: names were replaced with "
+            . "5. Write the answer in the same language as the post you answer; if its language cannot be told, use\n"
+            . "   the language with code \"" . $language . "\". Use a friendly, clear tone, address the student\n"
+            . "   directly, and write at most 200 words. Do not greet with a name: names were replaced with "
             . $placeholder . ".\n"
             . $signature
             . "6. List in \"sources\" the labels of the excerpts (S1, S2...) and activities (A followed by a number) you used.\n"
-            . "   Never write those labels in the answer itself: the system adds links to the sources below it.\n";
+            . "   The teacher's notes have no label. Never write labels in the answer itself: the system adds links to\n"
+            . "   the sources below it.\n";
         if (trim($instruction) !== '') {
             $out .= "\nInstitution's instruction:\n" . trim($instruction) . "\n";
         }
 
         $out .= "\n=== COURSE FACTS ===\n" . $facts . "\n";
+        $notes = trim(\core_text::substr($notes, 0, course_config::MAX_NOTES));
+        if ($notes !== '') {
+            $out .= "\n=== TEACHER'S NOTES (what the teacher told you that is not in the materials) ===\n" . $notes . "\n";
+        }
         $out .= "\n=== EXCERPTS OF THE COURSE MATERIALS ===\n";
         if (!$chunks) {
             $out .= "(no excerpt matched the question)\n";

@@ -63,12 +63,12 @@ class pdf_extractor {
     /**
      * Extract plain text from a PDF stored_file.
      *
-     * Returns null on any failure mode (too big, parse error, image-only,
-     * out-of-memory). The dispatcher treats null as "skipped / unsupported"
-     * which keeps the failure surface consistent with the other extractors.
+     * Returns null on any failure mode (too big, parse error, out-of-memory),
+     * and an empty string when the PDF has (almost) no text, as scanned or
+     * image-only PDFs do, so the index report can tell the teacher why.
      *
-     * @param \stored_file $file Submitted PDF file.
-     * @return string|null Plain text, or null when extraction failed.
+     * @param \stored_file $file Course PDF file.
+     * @return string|null Plain text, '' for a PDF without text, or null when extraction failed.
      */
     public static function extract_file(\stored_file $file): ?string {
         if ($file->get_filesize() > self::MAX_FILESIZE_BYTES) {
@@ -114,10 +114,8 @@ class pdf_extractor {
         $text = self::tidy($text);
 
         if (mb_strlen($text) < self::MIN_USEFUL_CHARS) {
-            // Likely a scanned / image-only PDF. The dispatcher will mark this
-            // submission for manual review the same way it does for any other
-            // unprocessable input.
-            return null;
+            // Likely a scanned / image-only PDF: there is nothing to index.
+            return '';
         }
 
         return $text;

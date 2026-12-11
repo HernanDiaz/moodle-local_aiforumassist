@@ -48,10 +48,10 @@ class backup_local_aiforumassist_plugin extends backup_local_plugin {
 
         $config = new backup_nested_element('aiforumassist_config', ['id'], [
             'enabled', 'waitseconds', 'review', 'helplevel', 'ainote', 'reminders', 'reminderforumid', 'reminderday',
-            'reminderhour', 'reminderdays', 'remindermode',
+            'reminderhour', 'reminderdays', 'remindermode', 'notes', 'summary',
         ]);
         $forums = new backup_nested_element('aiforumassist_forums');
-        $forum = new backup_nested_element('aiforumassist_forum', ['id'], ['forumid']);
+        $forum = new backup_nested_element('aiforumassist_forum', ['id'], ['forumid', 'mode']);
         $wrapper->add_child($config);
         $wrapper->add_child($forums);
         $forums->add_child($forum);

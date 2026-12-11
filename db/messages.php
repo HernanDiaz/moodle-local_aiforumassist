@@ -33,12 +33,20 @@ $messageproviders = [
             'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
-    // Tiko answered a question in the forum by itself (teacher review off).
+    // The assistant answered a question in the forum by itself (forums where it answers directly).
     'posted' => [
         'capability' => 'local/aiforumassist:manage',
         'defaults'   => [
             'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
             'email' => MESSAGE_PERMITTED,
+        ],
+    ],
+    // Weekly summary of the assistant's work, for teachers who chose it instead of a notification per answer.
+    'summary' => [
+        'capability' => 'local/aiforumassist:manage',
+        'defaults'   => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
 ];

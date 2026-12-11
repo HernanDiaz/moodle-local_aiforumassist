@@ -50,7 +50,8 @@ class publisher {
 
     /**
      * Post an answer draft as the assistant's reply to the student's post, with the fixed note saying it is
-     * an AI (teacher review off). The assistant is the author of the post and of its events.
+     * an AI and the student's choices "It helped" / "I'd rather a teacher answered" (forums where the assistant
+     * answers by itself). The assistant is the author of the post and of its events.
      *
      * Only from background tasks: mod_forum writes posts as the current user, so the task acts as the
      * assistant while posting (\core\cron::setup_user(), as tasks do to act for a user) and then goes back.
@@ -64,7 +65,8 @@ class publisher {
             throw new \coding_exception('The assistant posts by itself only from background tasks.');
         }
         [$parent, $discussion, $forum, , $context] = self::reply_target($draft);
-        $message = $draft->message . self::note($forum->course, 'tikonote_answer');
+        $language = course_config::language(get_course($forum->course));
+        $message = $draft->message . self::note($forum->course, 'tikonote_answer') . feedback::links($draft, $language);
 
         $previous = $USER;
         \core\cron::setup_user(\core_user::get_user(tiko::user_id(), '*', MUST_EXIST), get_course($forum->course));
@@ -216,7 +218,7 @@ class publisher {
      * @return string HTML.
      */
     public static function note(int $courseid, string $identifier): string {
-        $lang = get_course($courseid)->lang ?: get_config('core', 'lang');
+        $lang = course_config::language(get_course($courseid));
         $text = get_string_manager()->get_string($identifier, 'local_aiforumassist', tiko::name(), $lang);
         return '<p><em>' . s($text) . '</em></p>';
     }

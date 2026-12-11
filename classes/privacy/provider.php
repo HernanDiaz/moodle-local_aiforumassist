@@ -27,10 +27,11 @@ use core_privacy\local\request\writer;
 /**
  * Privacy provider of AI Forum Assistant.
  *
- * Personal data: the drafts made from a student's question (who asked, and the drafted answer), the
- * teacher who decided on each draft, the teacher who last changed a course's settings, and the audit
- * log of teachers' decisions. Students' forum posts are sent to the site's AI provider, with their
- * names replaced, to draft the answers.
+ * Personal data: the drafts made from a student's question (who asked, the drafted answer, and whether the
+ * student found it helpful or asked for a teacher), the teacher who decided on each draft, the teacher who
+ * last changed a course's settings, the audit log of teachers' decisions, and a preference with the courses
+ * whose notice about the assistant the user has seen. Students' forum posts are sent to the site's AI
+ * provider, with their names replaced, to draft the answers.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -39,7 +40,8 @@ use core_privacy\local\request\writer;
 class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
-    \core_privacy\local\request\plugin\provider {
+    \core_privacy\local\request\plugin\provider,
+    \core_privacy\local\request\user_preference_provider {
     /**
      * Describe the personal data stored and sent elsewhere.
      *
@@ -51,6 +53,8 @@ class provider implements
             'authorid' => 'privacy:metadata:draft:authorid',
             'message' => 'privacy:metadata:draft:message',
             'decidedby' => 'privacy:metadata:draft:decidedby',
+            'feedback' => 'privacy:metadata:draft:feedback',
+            'timefeedback' => 'privacy:metadata:draft:timefeedback',
             'timecreated' => 'privacy:metadata:draft:timecreated',
         ], 'privacy:metadata:draft');
         $collection->add_database_table('local_aiforumassist_log', [
@@ -62,6 +66,10 @@ class provider implements
         $collection->add_database_table('local_aiforumassist_course', [
             'usermodified' => 'privacy:metadata:course:usermodified',
         ], 'privacy:metadata:course');
+        $collection->add_user_preference(
+            \local_aiforumassist\hook_callbacks::NOTICE_PREFERENCE,
+            'privacy:metadata:preference:noticeseen'
+        );
         $collection->add_external_location_link('ai_provider', [
             'posttext' => 'privacy:metadata:ai_provider:posttext',
         ], 'privacy:metadata:ai_provider');
@@ -141,6 +149,9 @@ class provider implements
                     'subject' => $draft->subject,
                     'message' => $draft->message,
                     'youasked' => transform::yesno((int) $draft->authorid === $userid),
+                    'feedback' => (int) $draft->authorid === $userid ? $draft->feedback : null,
+                    'timefeedback' => (int) $draft->authorid === $userid && $draft->timefeedback
+                        ? transform::datetime($draft->timefeedback) : null,
                     'youdecided' => transform::yesno((int) $draft->decidedby === $userid),
                     'timecreated' => transform::datetime($draft->timecreated),
                     'timedecided' => $draft->timedecided ? transform::datetime($draft->timedecided) : null,
@@ -160,6 +171,23 @@ class provider implements
                     ], $decisions)),
                 ]);
             }
+        }
+    }
+
+    /**
+     * Export the user's preferences of the plugin: the courses whose notice they have seen.
+     *
+     * @param int $userid The user.
+     */
+    public static function export_user_preferences(int $userid): void {
+        $value = get_user_preferences(\local_aiforumassist\hook_callbacks::NOTICE_PREFERENCE, null, $userid);
+        if ($value !== null) {
+            writer::export_user_preference(
+                'local_aiforumassist',
+                \local_aiforumassist\hook_callbacks::NOTICE_PREFERENCE,
+                $value,
+                get_string('privacy:metadata:preference:noticeseen', 'local_aiforumassist')
+            );
         }
     }
 
@@ -226,6 +254,10 @@ class provider implements
             $DB->set_field_select('local_aiforumassist_log', 'response', null, "draftid $draftsql", $draftparams);
         }
         $DB->delete_records_select('local_aiforumassist_draft', $asked, $params);
+        // A teacher's previews quote what they typed.
+        $previews = "courseid = :courseid AND action = 'preview' AND userid $insql";
+        $DB->set_field_select('local_aiforumassist_log', 'prompt', null, $previews, $params);
+        $DB->set_field_select('local_aiforumassist_log', 'response', null, $previews, $params);
         $DB->set_field_select('local_aiforumassist_draft', 'decidedby', 0, "courseid = :courseid AND decidedby $insql", $params);
         $DB->set_field_select('local_aiforumassist_log', 'userid', 0, "courseid = :courseid AND userid $insql", $params);
         $changed = "courseid = :courseid AND usermodified $insql";

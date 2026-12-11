@@ -54,5 +54,54 @@ function xmldb_local_aiforumassist_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112800, 'local', 'aiforumassist');
     }
 
+    if ($oldversion < 2026121100) {
+        // Teacher's notes, weekly summary, students' feedback, index report, and the review mode per forum.
+        $table = new xmldb_table('local_aiforumassist_course');
+        $fields = [
+            new xmldb_field('notes', XMLDB_TYPE_TEXT, null, null, null, null, null, 'remindermode'),
+            new xmldb_field('summary', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'notes'),
+            new xmldb_field('lastsummary', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'summary'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+
+        $table = new xmldb_table('local_aiforumassist_draft');
+        $fields = [
+            new xmldb_field('feedback', XMLDB_TYPE_CHAR, '10', null, null, null, null, 'sources'),
+            new xmldb_field('timefeedback', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'feedback'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+
+        $table = new xmldb_table('local_aiforumassist_source');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $table->add_field('cmid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('title', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL);
+        $table->add_field('status', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL);
+        $table->add_field('fragments', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timeindexed', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('courseid_fk', XMLDB_KEY_FOREIGN, ['courseid'], 'course', ['id']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // The course's review setting becomes the mode of each of its forums.
+        $DB->execute(
+            "UPDATE {local_aiforumassist_forum}
+                SET mode = 'auto'
+              WHERE courseid IN (SELECT courseid FROM {local_aiforumassist_course} WHERE review = 0)"
+        );
+
+        upgrade_plugin_savepoint(true, 2026121100, 'local', 'aiforumassist');
+    }
+
     return true;
 }

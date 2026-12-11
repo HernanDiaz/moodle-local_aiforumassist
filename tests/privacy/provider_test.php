@@ -90,7 +90,23 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertCount(1, $data->drafts);
         $this->assertSame('published', $data->drafts[0]->status);
         $this->assertSame(get_string('yes'), $data->drafts[0]->youasked);
+        $this->assertNull($data->drafts[0]->feedback);
         $this->assertSame([], $data->decisions);
+    }
+
+    /**
+     * The courses whose notice the user has seen are exported as a preference.
+     */
+    public function test_export_preferences(): void {
+        $preference = \local_aiforumassist\hook_callbacks::NOTICE_PREFERENCE;
+        $studentid = (int) $this->setup['student']->id;
+        provider::export_user_preferences($studentid);
+        $this->assertFalse(writer::with_context(\context_system::instance())->has_any_data());
+
+        set_user_preference($preference, '12,34', $studentid);
+        provider::export_user_preferences($studentid);
+        $preferences = writer::with_context(\context_system::instance())->get_user_preferences('local_aiforumassist');
+        $this->assertSame('12,34', $preferences->$preference->value);
     }
 
     /**
@@ -109,9 +125,15 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertNull($call->prompt);
         $this->assertNull($call->response);
 
+        $plugin = $this->getDataGenerator()->get_plugin_generator('local_aiforumassist');
+        $plugin->stub_ai([$plugin->ai_answer()]);
+        responder::preview($this->setup['course'], 'What does dropout do?', $teacher);
         provider::delete_data_for_users(new approved_userlist($context, 'local_aiforumassist', [$teacher]));
         $this->assertSame(0, $DB->count_records('local_aiforumassist_log', ['userid' => $teacher]));
         $this->assertSame(0, $DB->count_records('local_aiforumassist_course', ['usermodified' => $teacher]));
+        $preview = $DB->get_record('local_aiforumassist_log', ['action' => 'preview'], '*', MUST_EXIST);
+        $this->assertNull($preview->prompt);
+        $this->assertNull($preview->response);
     }
 
     /**

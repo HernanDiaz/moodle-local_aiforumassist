@@ -35,6 +35,16 @@ $tasks = [
         'month'     => '*',
         'dayofweek' => '*',
     ],
+    // Weekly summaries for the teachers who chose them, on Monday morning.
+    [
+        'classname' => '\local_aiforumassist\task\send_summaries',
+        'blocking'  => 0,
+        'minute'    => '0',
+        'hour'      => '7',
+        'day'       => '*',
+        'month'     => '*',
+        'dayofweek' => '1',
+    ],
     // Nightly refresh of the course material indexes.
     [
         'classname' => '\local_aiforumassist\task\refresh_indexes',

@@ -56,10 +56,11 @@ $form = new \local_aiforumassist\form\course_settings($url, [
     'courseid' => $course->id, 'forums' => $forums, 'forcenote' => $forcenote,
 ]);
 $config = course_config::get($course->id);
-$active = course_config::active_forums($course->id);
+$active = course_config::active_forum_modes($course->id);
 $defaults = (array) $config;
+$defaults['notes'] = (string) $config->notes;
 foreach (array_keys($forums) as $forumid) {
-    $defaults['forum_' . $forumid] = in_array($forumid, $active, true) ? 1 : 0;
+    $defaults['forum_' . $forumid] = $active[$forumid] ?? '';
 }
 $form->set_data($defaults);
 
@@ -71,9 +72,10 @@ if ($data = $form->get_data()) {
     course_config::save($course->id, [
         'enabled' => (int) $data->enabled,
         'waitseconds' => max(0, min(course_config::MAX_WAIT, (int) $data->waitseconds)),
-        'review' => (int) $data->review,
         'helplevel' => $data->helplevel === 'explain' ? 'explain' : 'guide',
         'ainote' => $forcenote ? 1 : (int) $data->ainote,
+        'notes' => trim((string) $data->notes) === '' ? null : trim((string) $data->notes),
+        'summary' => empty($data->summary) ? 0 : 1,
         'reminders' => (int) $data->reminders,
         'reminderforumid' => isset($forums[(int) $data->reminderforumid]) ? (int) $data->reminderforumid : 0,
         'reminderday' => max(1, min(7, (int) $data->reminderday)),
@@ -83,8 +85,9 @@ if ($data = $form->get_data()) {
     ]);
     $selected = [];
     foreach (array_keys($forums) as $forumid) {
-        if (!empty($data->{'forum_' . $forumid})) {
-            $selected[] = $forumid;
+        $mode = (string) ($data->{'forum_' . $forumid} ?? '');
+        if (in_array($mode, [course_config::MODE_DRAFT, course_config::MODE_AUTO], true)) {
+            $selected[$forumid] = $mode;
         }
     }
     course_config::set_active_forums($course->id, $selected);
