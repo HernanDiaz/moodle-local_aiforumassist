@@ -21,8 +21,8 @@ use local_aiforumassist\course_config;
 /**
  * The prompt that asks the AI to draft an answer to a student's forum question.
  *
- * The instructions are in English (models follow them best); the answer is written in the language of the
- * student's post, or in the course's language when that cannot be told.
+ * The instructions are in English (models follow them best); the answer is written in the course's language, which
+ * the whole class reads in the forum and the materials are in, whatever the language of the post.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -35,7 +35,7 @@ class prompt {
      * @param string $facts Course fact sheet (course_facts::build()).
      * @param \stdClass[] $chunks Material fragments, in the order they are labelled S1, S2...
      * @param array[] $thread Posts of the discussion up to the question: role, time, subject, text (names replaced).
-     * @param string $language Language code of the course, for posts whose language cannot be told.
+     * @param string $language Language code of the course: the answer is written in it.
      * @param string $helplevel guide | explain.
      * @param string $instruction Institution-wide instruction from the site settings ('' for none).
      * @param bool $direct The reply is posted by the assistant straight away, not reviewed by the teacher first.
@@ -78,8 +78,8 @@ class prompt {
             . "3. If the post is not a question or a request for help (a greeting, thanks, an opinion, an announcement),\n"
             . "   set \"is_question\" to false.\n"
             . "4. " . $help . "\n"
-            . "5. Write the answer in the same language as the post you answer; if its language cannot be told, use\n"
-            . "   the language with code \"" . $language . "\". Use a friendly, clear tone, address the student\n"
+            . "5. Write the answer in the language with code \"" . $language . "\", the language of the course, even when\n"
+            . "   the post is in another language. Use a friendly, clear tone, address the student\n"
             . "   directly, and write at most 200 words. Do not greet with a name: names were replaced with "
             . $placeholder . ".\n"
             . $signature
@@ -111,10 +111,8 @@ class prompt {
 
         $out .= "=== OUTPUT ===\n"
             . "Return only a JSON object, with no text before or after it and no code fences:\n"
-            . '{"language": "..", "is_question": true, "answerable": true, "graded_task_request": false, '
+            . '{"is_question": true, "answerable": true, "graded_task_request": false, '
             . '"answer": "...", "sources": ["S1", "A42"]}' . "\n"
-            . "In \"language\", first give the two-letter code of the language of the post you answer (the course\n"
-            . "materials may be in another language), and write \"answer\" in that language.\n"
             . "In \"answer\", separate paragraphs with a blank line; plain text, no Markdown.\n";
         return $out;
     }

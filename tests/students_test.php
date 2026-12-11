@@ -21,7 +21,7 @@ use local_aiforumassist\question\responder;
 
 /**
  * Tests for what students do with the assistant: call it by its name, keep it away, say whether an answer
- * helped or ask for a teacher, get pointed to an earlier discussion, and get answers in their language.
+ * helped or ask for a teacher, get pointed to an earlier discussion, and get answers in the course's language.
  *
  * @package    local_aiforumassist
  * @category   test
@@ -198,42 +198,25 @@ final class students_test extends \advanced_testcase {
     }
 
     /**
-     * The answer is written in the language of the student's post; the course's language is only the fallback.
+     * The answer is written in the course's language, whatever the language of the post, and so is what the plugin
+     * adds to it (the "More in" line, the AI note and the feedback links).
      */
-    public function test_answer_in_the_language_of_the_question(): void {
-        $this->resetAfterTest();
-        $plugin = $this->getDataGenerator()->get_plugin_generator('local_aiforumassist');
-        $setup = $plugin->create_course_with_forum();
-        $ai = $plugin->stub_ai([$plugin->ai_answer()]);
-        $this->redirectMessages();
-        $question = $plugin->create_question($setup['forum'], $setup['student'], 'Dropout', '<p>¿Qué es el dropout?</p>');
-        $this->assertSame(responder::DRAFTED, responder::process((int) $question->firstpost));
-        $this->assertStringContainsString('Write the answer in the same language as the post you answer', $ai->prompts[0]);
-        $this->assertStringContainsString('use the language with code "en"', preg_replace('/\s+/', ' ', $ai->prompts[0]));
-        $this->assertStringContainsString('"language"', $ai->prompts[0]);
-
-        // The AI says which language it wrote in; anything that is not a language code is ignored.
-        $this->assertSame('es', question\answer::parse($plugin->ai_answer(['language' => 'ES']))->language);
-        $this->assertSame('', question\answer::parse($plugin->ai_answer(['language' => 'Spanish']))->language);
-        $this->assertSame('', question\answer::parse($plugin->ai_answer())->language);
-    }
-
-    /**
-     * What the plugin adds to an answer it posts (the "More in" line, the AI note, the feedback links) follows the
-     * language of the answer when the site has that language pack, and the course's otherwise.
-     */
-    public function test_additions_follow_the_answer_language(): void {
+    public function test_answer_in_the_course_language(): void {
         global $DB;
         $this->resetAfterTest();
         $plugin = $this->getDataGenerator()->get_plugin_generator('local_aiforumassist');
         $setup = $plugin->create_course_with_forum(['review' => 0]);
-        $plugin->stub_ai([$plugin->ai_answer(['language' => 'xx'])]);
+        $ai = $plugin->stub_ai([$plugin->ai_answer()]);
         $this->redirectMessages();
-        $question = $plugin->create_question($setup['forum'], $setup['student'], 'Dropout', '<p>What is dropout?</p>');
+        $question = $plugin->create_question($setup['forum'], $setup['student'], 'Dropout', '<p>¿Qué es el dropout?</p>');
         $this->assertSame(responder::POSTED, responder::process((int) $question->firstpost));
+
+        $prompt = preg_replace('/\s+/', ' ', $ai->prompts[0]);
+        $this->assertStringContainsString('Write the answer in the language with code "en", the language of the course', $prompt);
+        $this->assertStringContainsString('even when the post is in another language', $prompt);
+
         $draft = $DB->get_record('local_aiforumassist_draft', ['postid' => $question->firstpost], '*', MUST_EXIST);
         $post = $DB->get_field('forum_posts', 'message', ['id' => $draft->publishedpostid]);
-        // No "xx" language pack: the course's language (English) is used.
         $this->assertStringContainsString(get_string('answer_sources', 'local_aiforumassist'), $post);
         $this->assertStringContainsString(get_string('feedback_teacher', 'local_aiforumassist'), $post);
     }

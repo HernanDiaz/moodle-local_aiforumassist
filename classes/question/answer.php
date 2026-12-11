@@ -39,9 +39,6 @@ class answer {
     /** @var string[] Labels of the sources used: "S1" (material fragment) or "A123" (activity, by cmid). */
     public array $sources = [];
 
-    /** @var string Code of the language the AI wrote the answer in ("es", "en"...), or '' when it did not say. */
-    public string $language = '';
-
     /**
      * Read the AI's JSON answer. Tolerates code fences and text around the JSON object.
      *
@@ -67,8 +64,6 @@ class answer {
             array_map(fn($label) => strtoupper(trim((string) $label)), (array) ($data['sources'] ?? [])),
             fn(string $label): bool => preg_match('/^[SA]\d+$/', $label) === 1
         ));
-        $language = strtolower(trim((string) ($data['language'] ?? '')));
-        $answer->language = preg_match('/^[a-z]{2,3}$/', $language) ? $language : '';
         if ($answer->answerable && $answer->text === '') {
             $answer->answerable = false;
         }

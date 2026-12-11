@@ -5,6 +5,18 @@ here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow Moodle's `YYYYMMDDXX` plugin-version convention with a
 parallel semantic-style release name.
 
+## [v0.4.3-alpha] — 2026-12-11
+
+### Changed
+
+- **Answers are written in the course's language again**, even when the
+  question is in another language (this undoes the change of v0.4.0):
+  the whole class reads the answer in the forum, the materials it cites
+  are in that language, and students choose the course's language when
+  they enrol. The sources line, the AI note and the feedback links follow
+  it too. The AI no longer returns a `language` field.
+- 39 PHPUnit tests.
+
 ## [v0.4.2-alpha] — 2026-12-11
 
 ### Fixed

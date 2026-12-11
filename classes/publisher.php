@@ -57,16 +57,15 @@ class publisher {
      * assistant while posting (\core\cron::setup_user(), as tasks do to act for a user) and then goes back.
      *
      * @param \stdClass $draft Draft of kind "answer", with its message.
-     * @param string|null $language Language of the answer, for the note and the links (the course's by default).
      * @return int Id of the new post.
      */
-    public static function autopost_answer(\stdClass $draft, ?string $language = null): int {
+    public static function autopost_answer(\stdClass $draft): int {
         global $USER;
         if (!CLI_SCRIPT) {
             throw new \coding_exception('The assistant posts by itself only from background tasks.');
         }
         [$parent, $discussion, $forum, , $context] = self::reply_target($draft);
-        $language = $language ?? course_config::language(get_course($forum->course));
+        $language = course_config::language(get_course($forum->course));
         $message = $draft->message . self::note($forum->course, 'tikonote_answer', $language)
             . feedback::links($draft, $language);
 
