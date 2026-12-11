@@ -95,7 +95,8 @@ class local_aiforumassist_generator extends component_generator_base {
                 $text = array_shift($this->recorder->answers);
                 if ($text === null) {
                     [$code, $message] = explode(': ', $this->recorder->error, 2) + [1 => ''];
-                    return new \core_ai\aiactions\responses\response_generate_text(false, (int) $code, $message);
+                    // Named: Moodle 5.1 added the error's name before the message.
+                    return new \core_ai\aiactions\responses\response_generate_text(false, (int) $code, errormessage: $message);
                 }
                 $response = new \core_ai\aiactions\responses\response_generate_text(true);
                 $response->set_response_data(['generatedcontent' => $text, 'prompttokens' => 1000, 'completiontokens' => 200]);

@@ -44,7 +44,12 @@ class client {
         }
         [$provider, $model] = self::origin($userid);
         if (!$response->get_success()) {
-            $error = trim($response->get_errorcode() . ': ' . $response->get_errormessage(), ' :');
+            $message = $response->get_errormessage();
+            if ($message === '' && method_exists($response, 'get_error')) {
+                // Moodle 5.1+ also gives the error's name, which may come without a message.
+                $message = $response->get_error();
+            }
+            $error = trim($response->get_errorcode() . ': ' . $message, ' :');
             $error = $error !== '' ? $error : 'AI call failed';
             return new result(false, '', $error, null, null, $provider, $model, self::elapsed($start));
         }
