@@ -5,6 +5,17 @@ here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow Moodle's `YYYYMMDDXX` plugin-version convention with a
 parallel semantic-style release name.
 
+## [v0.4.2-alpha] — 2026-12-11
+
+### Fixed
+
+- **Answers in the language of the question, with other models.** On a
+  site whose provider is `openai/gpt-oss-120b` (Groq), a question in
+  English in a Spanish course got its answer in Spanish: the output
+  example in the prompt said `"language": "es"`. The AI now gives the
+  language of the post first, before the answer, and the example no
+  longer names a language.
+
 ## [v0.4.1-alpha] — 2026-12-11
 
 Fixes from an end-to-end test of v0.4 on a test site, with a real AI

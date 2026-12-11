@@ -111,10 +111,11 @@ class prompt {
 
         $out .= "=== OUTPUT ===\n"
             . "Return only a JSON object, with no text before or after it and no code fences:\n"
-            . '{"is_question": true, "answerable": true, "graded_task_request": false, '
-            . '"answer": "...", "sources": ["S1", "A42"], "language": "es"}' . "\n"
-            . "In \"answer\", separate paragraphs with a blank line; plain text, no Markdown.\n"
-            . "In \"language\", give the two-letter code of the language you wrote the answer in.\n";
+            . '{"language": "..", "is_question": true, "answerable": true, "graded_task_request": false, '
+            . '"answer": "...", "sources": ["S1", "A42"]}' . "\n"
+            . "In \"language\", first give the two-letter code of the language of the post you answer (the course\n"
+            . "materials may be in another language), and write \"answer\" in that language.\n"
+            . "In \"answer\", separate paragraphs with a blank line; plain text, no Markdown.\n";
         return $out;
     }
 }
