@@ -54,11 +54,10 @@ foreach (get_fast_modinfo($course)->get_instances_of('forum') as $cm) {
 if ($links) {
     echo html_writer::tag('p', get_string('about_forums', 'local_aiforumassist', tiko::name()));
     echo html_writer::tag('ul', implode('', $links));
+    echo html_writer::tag('p', s(\local_aiforumassist\hook_callbacks::full_notice('about_how')));
+    echo html_writer::tag('p', s(get_string('about_feedback', 'local_aiforumassist', tiko::name())));
+    echo html_writer::tag('p', s(get_string('about_mistakes', 'local_aiforumassist', tiko::name())));
 } else {
     echo html_writer::tag('p', get_string('about_noforums', 'local_aiforumassist', tiko::name()));
 }
-
-echo html_writer::tag('p', s(\local_aiforumassist\hook_callbacks::full_notice()));
-echo html_writer::tag('p', s(get_string('about_feedback', 'local_aiforumassist', tiko::name())));
-echo html_writer::tag('p', s(get_string('about_mistakes', 'local_aiforumassist', tiko::name())));
 echo $OUTPUT->footer();

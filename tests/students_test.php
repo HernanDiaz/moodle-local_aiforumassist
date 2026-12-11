@@ -210,5 +210,31 @@ final class students_test extends \advanced_testcase {
         $this->assertSame(responder::DRAFTED, responder::process((int) $question->firstpost));
         $this->assertStringContainsString('Write the answer in the same language as the post you answer', $ai->prompts[0]);
         $this->assertStringContainsString('use the language with code "en"', preg_replace('/\s+/', ' ', $ai->prompts[0]));
+        $this->assertStringContainsString('"language"', $ai->prompts[0]);
+
+        // The AI says which language it wrote in; anything that is not a language code is ignored.
+        $this->assertSame('es', question\answer::parse($plugin->ai_answer(['language' => 'ES']))->language);
+        $this->assertSame('', question\answer::parse($plugin->ai_answer(['language' => 'Spanish']))->language);
+        $this->assertSame('', question\answer::parse($plugin->ai_answer())->language);
+    }
+
+    /**
+     * What the plugin adds to an answer it posts (the "More in" line, the AI note, the feedback links) follows the
+     * language of the answer when the site has that language pack, and the course's otherwise.
+     */
+    public function test_additions_follow_the_answer_language(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $plugin = $this->getDataGenerator()->get_plugin_generator('local_aiforumassist');
+        $setup = $plugin->create_course_with_forum(['review' => 0]);
+        $plugin->stub_ai([$plugin->ai_answer(['language' => 'xx'])]);
+        $this->redirectMessages();
+        $question = $plugin->create_question($setup['forum'], $setup['student'], 'Dropout', '<p>What is dropout?</p>');
+        $this->assertSame(responder::POSTED, responder::process((int) $question->firstpost));
+        $draft = $DB->get_record('local_aiforumassist_draft', ['postid' => $question->firstpost], '*', MUST_EXIST);
+        $post = $DB->get_field('forum_posts', 'message', ['id' => $draft->publishedpostid]);
+        // No "xx" language pack: the course's language (English) is used.
+        $this->assertStringContainsString(get_string('answer_sources', 'local_aiforumassist'), $post);
+        $this->assertStringContainsString(get_string('feedback_teacher', 'local_aiforumassist'), $post);
     }
 }

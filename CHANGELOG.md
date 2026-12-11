@@ -5,6 +5,45 @@ here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow Moodle's `YYYYMMDDXX` plugin-version convention with a
 parallel semantic-style release name.
 
+## [v0.4.1-alpha] — 2026-12-11
+
+Fixes from an end-to-end test of v0.4 on a test site, with a real AI
+provider, a teacher and three students.
+
+### Fixed
+
+- **"Index now" stopped on Moodle's redirect page** on sites that display
+  debugging, when a course had a broken PDF: the PDF extractor called
+  `debugging()` for broken and oversized PDFs. It no longer does; the
+  index report shows them as unreadable.
+- **The text the plugin adds to an answer follows the answer's
+  language.** An answer in English in a Spanish course came with "Más
+  información en:", the AI note and the feedback links in Spanish. The
+  AI now says which language it wrote in, and the sources line, the note
+  and the links use it when the site has that language pack (the
+  course's language otherwise).
+- **Weekly summary:** the dates are written in the teacher's language
+  ("4 de diciembre", not "4 de December"), and the assistant's name
+  (from @Tiko) and #noIA no longer count among the words that came up
+  most.
+- **AI errors on Moodle 5.1+:** when a provider gives an error's name
+  but no message, the name is shown (Moodle 5.1 added it to the
+  response).
+
+### Changed
+
+- **Drafts the assistant did not post** in a forum where it answers by
+  itself, because a teacher had already replied in the discussion, now
+  say so in the panel (reason `teacher_replied`).
+- **Index report:** a resource or folder whose files are listed no
+  longer has a row of its own, and the counts read "fragment(s)" and
+  "link(s)".
+- **About page:** under the list of forums it says "In those forums...",
+  and when the assistant is not on in the course it only says that.
+- **Question detection** also recognises requests such as "pásame",
+  "porfa", "alguien tiene", "send me" and "anyone have".
+- 40 PHPUnit tests.
+
 ## [v0.4.0-alpha] — 2026-12-11
 
 ### Added

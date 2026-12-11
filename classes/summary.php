@@ -112,8 +112,12 @@ class summary {
         }
         arsort($stats['materials']);
         $stats['materials'] = array_slice($stats['materials'], 0, self::TOP_MATERIALS, true);
-        // A word counts when it comes up in two questions or more.
-        $stats['words'] = array_filter($stats['words'], fn($count) => $count > 1);
+        // A word counts when it comes up in two questions or more; the assistant's name (@Tiko) and #noIA do not.
+        $markers = array_flip(retriever::tokens(tiko::name() . ' noia noai sinia'));
+        $stats['words'] = array_filter(
+            array_diff_key($stats['words'], $markers),
+            fn($count) => $count > 1
+        );
         arsort($stats['words']);
         $stats['words'] = array_slice($stats['words'], 0, self::TOP_WORDS, true);
         $stats['waiting'] = $DB->count_records('local_aiforumassist_draft', ['courseid' => $course->id, 'status' => 'pending'])
@@ -136,9 +140,14 @@ class summary {
         $format = $strings->get_string('strftimedate', 'langconfig', null, $lang);
         $subject = $str('summary_subject', (object) ['name' => $name, 'course' => format_string($course->fullname)]);
 
-        $lines = [$str('summary_period', (object) [
-            'from' => userdate($stats['since'], $format), 'to' => userdate($stats['until'], $format),
-        ])];
+        // Month names follow the current language: switch to the teacher's for the dates.
+        $previous = force_current_language($lang);
+        try {
+            $period = (object) ['from' => userdate($stats['since'], $format), 'to' => userdate($stats['until'], $format)];
+        } finally {
+            force_current_language($previous);
+        }
+        $lines = [$str('summary_period', $period)];
         $lines[] = $str('summary_posted', (object) ['name' => $name, 'count' => $stats['posted']]);
         if ($stats['helpful'] || $stats['escalated']) {
             $lines[] = $str('summary_feedback', (object) ['helpful' => $stats['helpful'], 'escalated' => $stats['escalated']]);

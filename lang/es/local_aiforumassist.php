@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['about_feedback'] = 'Bajo cada respuesta que publica {$a}, el alumno que preguntó puede decir si le ha ayudado o si prefiere que le conteste el profesor. Si pide al profesor, se avisa a los profesores y {$a} deja de publicar en esa discusión.';
 $string['about_forums'] = '{$a}, un asistente de IA, responde preguntas en estos foros del curso:';
+$string['about_how'] = 'En esos foros, {$a} lee los mensajes y prepara respuestas a las preguntas con los materiales del curso. Para ello, las preguntas y su debate se envían al servicio de IA que usa este sitio, y los profesores ven todo lo que escribe.';
 $string['about_mistakes'] = 'Lo que escribe {$a} puede contener errores. Tus profesores lo ven todo y tienen la última palabra.';
 $string['about_noforums'] = '{$a}, el asistente de IA, no responde preguntas en este curso por ahora.';
 $string['about_title'] = 'Sobre {$a}, el asistente de IA';
@@ -147,6 +148,7 @@ $string['reason_daily_limit'] = 'Se alcanzó el límite diario de llamadas a la 
 $string['reason_duplicate'] = 'Ya respondida en otra discusión.';
 $string['reason_graded_task'] = 'Pide la solución de un trabajo evaluable.';
 $string['reason_not_in_materials'] = 'Los materiales del curso no la responden.';
+$string['reason_teacher_replied'] = 'Un profesor ya ha respondido en esta discusión, así que no se ha publicado directamente.';
 $string['reminder_intro_fallback'] = 'Esto es lo que vence en los próximos días. ¡Organiza tu semana!';
 $string['reminder_subject'] = 'Recordatorio: lo que vence esta semana';
 $string['remindertype_close'] = 'cierre';
@@ -220,9 +222,9 @@ $string['source_hidden'] = 'Oculto a los alumnos: no se usa';
 $string['source_link'] = 'Un enlace: lee el nombre y la descripción, no la página a la que apunta';
 $string['source_media'] = 'Vídeo, audio o imagen: no puede verlo ni escucharlo';
 $string['source_ok'] = 'Leído';
-$string['source_ok_fragments'] = 'Leído ({$a} fragmentos)';
+$string['source_ok_fragments'] = 'Leído ({$a} fragmento(s))';
 $string['source_scanned'] = 'PDF sin texto (¿escaneado?): no puede leerlo';
-$string['source_summary'] = 'Lo que puede leer {$a->name}: {$a->total} actividades y archivos; {$a->problems} que no puede leer y {$a->links} enlaces cuya página no abre';
+$string['source_summary'] = 'Lo que puede leer {$a->name}: {$a->total} actividades y archivos; {$a->problems} que no puede leer y {$a->links} enlace(s) cuya página no abre';
 $string['source_unsupported'] = 'Un tipo de archivo que no sabe leer';
 $string['status_autoposted'] = 'Publicada por {$a}';
 $string['status_discarded'] = 'Descartada';

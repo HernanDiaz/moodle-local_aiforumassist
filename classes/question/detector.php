@@ -36,10 +36,11 @@ class detector {
         'alguien sabe', 'duda', 'dudas', 'pregunta', 'no entiendo', 'no me queda claro', 'no se', 'ayuda', 'ayudar',
         'se puede', 'hay que', 'tengo que', 'debo', 'podria', 'podrias', 'podeis', 'puedes', 'error', 'no funciona',
         'no consigo', 'necesito', 'necesitaria', 'quisiera', 'me gustaria saber', 'busco', 'no encuentro', 'no veo',
-        'no me sale', 'no me deja', 'no aparece', 'no carga', 'no se abre', 'falta', 'faltan', 'por favor',
+        'no me sale', 'no me deja', 'no aparece', 'no carga', 'no se abre', 'falta', 'faltan', 'por favor', 'porfa',
+        'pasame', 'pasadme', 'me pasas', 'me pasais', 'mandame', 'enviame', 'alguien tiene',
         'question', 'anyone know', 'not sure', 'confused', 'help', "doesn't work", 'does not work', "don't understand",
         'do not understand', 'stuck', 'i need', 'looking for', "can't find", 'cannot find', 'could you', 'can you',
-        'please', 'wondering',
+        'please', 'wondering', 'send me', 'anyone have',
     ];
 
     /** Question words: they count when they open a sentence or a clause. */

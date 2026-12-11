@@ -72,7 +72,7 @@ The design of the first versions (in Spanish) is in [docs/diseno-v0.md](docs/dis
 
 ## Tests
 
-39 PHPUnit tests: indexing, the report of what it could read, and search; deadlines; question detection; the whole answer pipeline with a stub AI provider (drafts, answers posted by the assistant, graded tasks, questions outside the materials, rate limits, the daily limit); forum modes; @mentions and #noIA; feedback and asking for a teacher; repeated questions; the language of the answer; the teacher's notes; trying the assistant; the weekly summary; the waiting time; publishing and discarding; reminders; the assistant's user, name and picture; the forum notice; non-editing teachers; uninstalling; backup and restore; and the privacy provider.
+40 PHPUnit tests: indexing, the report of what it could read, and search; deadlines; question detection; the whole answer pipeline with a stub AI provider (drafts, answers posted by the assistant, graded tasks, questions outside the materials, rate limits, the daily limit); forum modes; @mentions and #noIA; feedback and asking for a teacher; repeated questions; the language of the answer; the teacher's notes; trying the assistant; the weekly summary; the waiting time; publishing and discarding; reminders; the assistant's user, name and picture; the forum notice; non-editing teachers; uninstalling; backup and restore; and the privacy provider.
 
 ## License
 

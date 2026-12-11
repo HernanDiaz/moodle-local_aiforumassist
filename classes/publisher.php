@@ -57,16 +57,18 @@ class publisher {
      * assistant while posting (\core\cron::setup_user(), as tasks do to act for a user) and then goes back.
      *
      * @param \stdClass $draft Draft of kind "answer", with its message.
+     * @param string|null $language Language of the answer, for the note and the links (the course's by default).
      * @return int Id of the new post.
      */
-    public static function autopost_answer(\stdClass $draft): int {
+    public static function autopost_answer(\stdClass $draft, ?string $language = null): int {
         global $USER;
         if (!CLI_SCRIPT) {
             throw new \coding_exception('The assistant posts by itself only from background tasks.');
         }
         [$parent, $discussion, $forum, , $context] = self::reply_target($draft);
-        $language = course_config::language(get_course($forum->course));
-        $message = $draft->message . self::note($forum->course, 'tikonote_answer') . feedback::links($draft, $language);
+        $language = $language ?? course_config::language(get_course($forum->course));
+        $message = $draft->message . self::note($forum->course, 'tikonote_answer', $language)
+            . feedback::links($draft, $language);
 
         $previous = $USER;
         \core\cron::setup_user(\core_user::get_user(tiko::user_id(), '*', MUST_EXIST), get_course($forum->course));
@@ -211,14 +213,15 @@ class publisher {
     }
 
     /**
-     * A small italic line for the end of a post, in the course's language.
+     * A small italic line for the end of a post, in the course's language or the one given.
      *
      * @param int $courseid Course.
      * @param string $identifier String id (ainote, tikonote_answer, tikonote_reminder).
+     * @param string|null $lang Language code, if not the course's.
      * @return string HTML.
      */
-    public static function note(int $courseid, string $identifier): string {
-        $lang = course_config::language(get_course($courseid));
+    public static function note(int $courseid, string $identifier, ?string $lang = null): string {
+        $lang = $lang ?? course_config::language(get_course($courseid));
         $text = get_string_manager()->get_string($identifier, 'local_aiforumassist', tiko::name(), $lang);
         return '<p><em>' . s($text) . '</em></p>';
     }

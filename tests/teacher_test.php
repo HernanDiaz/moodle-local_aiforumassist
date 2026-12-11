@@ -91,7 +91,6 @@ final class teacher_test extends \advanced_testcase {
         $files->create_file_from_string($record + ['filename' => 'broken.pdf'], 'Not really a PDF.');
 
         $stats = indexer::index_course((int) $course->id);
-        $this->assertDebuggingCalled(); // The PDF parser complains about the broken PDF.
 
         $rows = indexer::report((int) $course->id);
         $report = [];
@@ -113,7 +112,6 @@ final class teacher_test extends \advanced_testcase {
 
         // The next indexing replaces the report.
         indexer::index_course((int) $course->id);
-        $this->assertDebuggingCalled();
         $this->assertCount(count($rows), indexer::report((int) $course->id));
     }
 
@@ -203,9 +201,9 @@ final class teacher_test extends \advanced_testcase {
             $plugin->ai_answer(['answerable' => false, 'answer' => '', 'sources' => []]),
         ]);
         $messages = $this->redirectMessages();
-        $text = '<p>How does dropout reduce overfitting?</p>';
+        $text = '<p>@Tiko how does dropout reduce overfitting?</p>';
         $first = $plugin->create_question($setup['forum'], $setup['student'], 'Dropout', $text);
-        $text = '<p>Is the exam about dropout and overfitting?</p>';
+        $text = '<p>@Tiko is the exam about dropout and overfitting?</p>';
         $second = $plugin->create_question($setup['forum'], $setup['student'], 'Exam', $text);
         $this->assertSame(responder::POSTED, responder::process((int) $first->firstpost));
         $this->assertSame(responder::NEEDS_TEACHER, responder::process((int) $second->firstpost));
@@ -229,6 +227,7 @@ final class teacher_test extends \advanced_testcase {
         $this->assertStringContainsString('Waiting for you now: 1.', $text);
         $this->assertStringContainsString("Materials Tiko cited most:\n- Regularisation", $text);
         $this->assertStringContainsString('dropout (2), overfitting (2)', $text);
+        $this->assertStringNotContainsString('tiko (2)', $text);
         $this->assertStringContainsString('/local/aiforumassist/panel.php?courseid=' . $courseid, $text);
 
         // Nothing again within the week, and a quiet week sends nothing.

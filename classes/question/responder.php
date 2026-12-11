@@ -153,17 +153,18 @@ class responder {
         }
 
         $sources = self::sources($answer->sources, array_values($chunks), $facts['activities']);
+        $language = self::answer_language($answer, $language);
         $draft = self::store(
             $course,
             $discussion,
             $post,
             'answer',
-            null,
+            $mode === course_config::MODE_AUTO && !$direct ? 'teacher_replied' : null,
             self::html($answer->text, $sources, $language),
             $sources
         );
         audit::set_draft($logid, $draft->id);
-        return self::deliver($draft, $direct, $config);
+        return self::deliver($draft, $direct, $config, $language);
     }
 
     /**
@@ -211,7 +212,7 @@ class responder {
         } else {
             $out->outcome = 'answer';
             $sources = self::sources($answer->sources, array_values($chunks), $facts['activities']);
-            $out->html = self::html($answer->text, $sources, $language);
+            $out->html = self::html($answer->text, $sources, self::answer_language($answer, $language));
         }
         return $out;
     }
@@ -255,12 +256,13 @@ class responder {
      * @param \stdClass $draft The answer.
      * @param bool $direct The assistant posts it.
      * @param \stdClass $config The course's settings (with a weekly summary, no notification per answer).
+     * @param string|null $language Language of the answer, for the note and the links (the course's by default).
      * @return string POSTED or DRAFTED.
      */
-    private static function deliver(\stdClass $draft, bool $direct, \stdClass $config): string {
+    private static function deliver(\stdClass $draft, bool $direct, \stdClass $config, ?string $language = null): string {
         if ($direct) {
             try {
-                $postid = publisher::autopost_answer($draft);
+                $postid = publisher::autopost_answer($draft, $language);
                 if (!$config->summary) {
                     notifier::posted($draft, $postid);
                 }
@@ -272,6 +274,21 @@ class responder {
         }
         notifier::pending($draft);
         return self::DRAFTED;
+    }
+
+    /**
+     * Language for what the plugin adds to an answer (the "More in" line, the AI note, the feedback links): the
+     * language the AI says it wrote in, when the site has that language pack, or else the course's.
+     *
+     * @param answer $answer The parsed answer.
+     * @param string $fallback The course's language.
+     * @return string
+     */
+    private static function answer_language(answer $answer, string $fallback): string {
+        if ($answer->language !== '' && get_string_manager()->translation_exists($answer->language)) {
+            return $answer->language;
+        }
+        return $fallback;
     }
 
     /**
@@ -440,7 +457,7 @@ class responder {
      * @param \stdClass $discussion Discussion.
      * @param \stdClass $post The student's post.
      * @param string $kind answer | question.
-     * @param string|null $reason Why it needs the teacher (kind question), or duplicate (kind answer).
+     * @param string|null $reason Why it needs the teacher (kind question), or duplicate | teacher_replied (kind answer).
      * @param string|null $message Drafted HTML (kind answer).
      * @param array[] $sources Sources of the answer.
      * @return \stdClass The stored row.

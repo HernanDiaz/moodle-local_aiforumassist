@@ -71,13 +71,9 @@ class pdf_extractor {
      * @return string|null Plain text, '' for a PDF without text, or null when extraction failed.
      */
     public static function extract_file(\stored_file $file): ?string {
+        // Too big or broken PDFs are not reported with debugging(): the index report in the panel shows them, and
+        // debugging output would stop the redirect after "Index now" on sites that display it.
         if ($file->get_filesize() > self::MAX_FILESIZE_BYTES) {
-            debugging(
-                'local_aiforumassist: skipping PDF ' . $file->get_filename()
-                . ' (size ' . $file->get_filesize()
-                . ' > cap ' . self::MAX_FILESIZE_BYTES . ')',
-                DEBUG_DEVELOPER
-            );
             return null;
         }
 
@@ -102,12 +98,7 @@ class pdf_extractor {
             $parser = new \Smalot\PdfParser\Parser();
             $pdf    = $parser->parseContent($raw);
             $text   = $pdf->getText();
-        } catch (\Throwable $e) {
-            debugging(
-                'local_aiforumassist: PDF parse failed for ' . $file->get_filename()
-                . ': ' . $e->getMessage(),
-                DEBUG_DEVELOPER
-            );
+        } catch (\Throwable) {
             return null;
         }
 

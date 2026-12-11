@@ -174,6 +174,10 @@ echo $OUTPUT->footer();
  */
 function local_aiforumassist_index_report(int $courseid, string $name): string {
     $rows = indexer::report($courseid);
+    // A resource or folder read fine is told by its files: leave out its own row (its name and description).
+    $titles = array_map(fn($row) => $row->title, $rows);
+    $rows = array_filter($rows, fn($row) => $row->status !== indexer::OK
+        || !preg_grep('/^' . preg_quote($row->title . ' · ', '/') . '/u', $titles));
     if (!$rows) {
         return '';
     }

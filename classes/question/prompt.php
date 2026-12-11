@@ -112,8 +112,9 @@ class prompt {
         $out .= "=== OUTPUT ===\n"
             . "Return only a JSON object, with no text before or after it and no code fences:\n"
             . '{"is_question": true, "answerable": true, "graded_task_request": false, '
-            . '"answer": "...", "sources": ["S1", "A42"]}' . "\n"
-            . "In \"answer\", separate paragraphs with a blank line; plain text, no Markdown.\n";
+            . '"answer": "...", "sources": ["S1", "A42"], "language": "es"}' . "\n"
+            . "In \"answer\", separate paragraphs with a blank line; plain text, no Markdown.\n"
+            . "In \"language\", give the two-letter code of the language you wrote the answer in.\n";
         return $out;
     }
 }

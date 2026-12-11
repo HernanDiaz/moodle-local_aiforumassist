@@ -46,6 +46,8 @@ final class question_test extends \advanced_testcase {
         $this->assertTrue(detector::is_question('Práctica', '<p>Hola profe como se entrega la práctica 2</p>'));
         $this->assertTrue(detector::is_question('Notebook', "<p>Hi all. I can't find the notebook for unit 3</p>"));
         $this->assertTrue(detector::is_question('Lab 2', '<p>Good morning. How long should the report be</p>'));
+        $this->assertTrue(detector::is_question('Práctica 2', '<p>Pásame el código de la práctica 2, porfa</p>'));
+        $this->assertTrue(detector::is_question('Lab 2', '<p>Anyone have the code for lab 2, send me it</p>'));
         $this->assertFalse(detector::is_question('Gracias', '<p>Muchas gracias por los materiales, están genial.</p>'));
         $this->assertFalse(detector::is_question('Re: Duda', '<p>Gracias, creo que ya lo entiendo.</p>'));
         $this->assertTrue(detector::is_question('Re: Duda', '<p>Gracias. Y en la práctica 3 hay que normalizar</p>'));

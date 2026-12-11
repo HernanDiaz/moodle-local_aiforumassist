@@ -146,7 +146,9 @@ final class workflow_test extends \advanced_testcase {
             'message' => '<p>And how is L2 different from dropout?</p>', 'created' => time() + 20,
         ]);
         $this->assertSame(responder::DRAFTED, responder::process((int) $followup->id));
-        $this->assertSame('pending', $DB->get_field('local_aiforumassist_draft', 'status', ['postid' => $followup->id]));
+        $draft = $DB->get_record('local_aiforumassist_draft', ['postid' => $followup->id], '*', MUST_EXIST);
+        $this->assertSame('pending', $draft->status);
+        $this->assertSame('teacher_replied', $draft->reason);
         $this->assertStringContainsString('Draft a reply for the teacher', $ai->prompts[1]);
 
         // What the materials do not answer is left for the teacher, never posted.

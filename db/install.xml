@@ -60,7 +60,7 @@
         <FIELD NAME="discussionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="FK to {forum_discussions}.id of the question; 0 for reminders."/>
         <FIELD NAME="postid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="FK to {forum_posts}.id of the student's question; 0 for reminders."/>
         <FIELD NAME="authorid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="FK to {user}.id of the student who asked; 0 for reminders."/>
-        <FIELD NAME="reason" TYPE="char" LENGTH="32" NOTNULL="false" SEQUENCE="false" COMMENT="For kind=question: not_in_materials | graded_task | ai_error | daily_limit; for kind=answer: duplicate (points to an earlier discussion)."/>
+        <FIELD NAME="reason" TYPE="char" LENGTH="32" NOTNULL="false" SEQUENCE="false" COMMENT="For kind=question: not_in_materials | graded_task | ai_error | daily_limit; for kind=answer: duplicate (points to an earlier discussion) | teacher_replied (a forum where the assistant answers directly, but a teacher is in the discussion)."/>
         <FIELD NAME="subject" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Subject of the post to publish."/>
         <FIELD NAME="message" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Drafted message (HTML), editable by the teacher."/>
         <FIELD NAME="sources" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON list of the course modules the answer is based on: [{cmid, title}]."/>

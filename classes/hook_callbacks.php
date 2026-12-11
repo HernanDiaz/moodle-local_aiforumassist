@@ -61,10 +61,12 @@ class hook_callbacks {
     /**
      * The full notice: what the assistant does, where the posts go, and how to call it or keep it away.
      *
+     * @param string $intro String id of the first sentence: "In this forum..." (forum_notice), or "In those
+     *     forums..." (about_how) under the list of forums.
      * @return string Plain text.
      */
-    public static function full_notice(): string {
-        $notice = get_string('forum_notice', 'local_aiforumassist', tiko::name());
+    public static function full_notice(string $intro = 'forum_notice'): string {
+        $notice = get_string($intro, 'local_aiforumassist', tiko::name());
         if (name_redactor::is_enabled()) {
             $notice .= ' ' . get_string('forum_notice_names', 'local_aiforumassist');
         }
