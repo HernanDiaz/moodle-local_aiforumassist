@@ -22,6 +22,8 @@ First beta.
 ### Changed
 
 - Maturity: beta.
+- *Try Tiko*: some space above "What Tiko would answer", which sat right under
+  the form.
 
 ## [v0.4.5-alpha] — 2026-12-12
 

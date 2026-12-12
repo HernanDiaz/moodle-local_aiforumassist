@@ -59,7 +59,7 @@ echo html_writer::tag('p', s(get_string('preview_intro', 'local_aiforumassist', 
 $form->display();
 
 if ($result) {
-    echo $OUTPUT->heading(get_string('preview_result', 'local_aiforumassist', $name), 3);
+    echo $OUTPUT->heading(get_string('preview_result', 'local_aiforumassist', $name), 3, 'main mt-4');
     if ($result->duplicate) {
         $link = html_writer::link(
             new moodle_url('/mod/forum/discuss.php', ['d' => $result->duplicate->id]),
