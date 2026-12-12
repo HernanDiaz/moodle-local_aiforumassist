@@ -47,7 +47,20 @@ class retriever {
         'has', 'had', 'can', 'could', 'should', 'would', 'will', 'how', 'what', 'when', 'where', 'which', 'who',
         'why', 'does', 'did', 'not', 'but', 'from', 'about', 'into', 'there', 'their', 'they', 'you', 'your', 'our',
         'any', 'some', 'all', 'just', 'also', 'thanks', 'hello', 'question', 'anyone', 'please',
+        // Words of the asking itself ("explain it in simple words"), which would otherwise outweigh the topic.
+        'explain', 'explained', 'explains', 'explanation', 'simple', 'simply', 'words', 'understand', 'mean', 'means',
+        'meaning', 'work', 'works', 'use', 'used', 'using', 'implement', 'difference', 'explica', 'explicar',
+        'explicame', 'explicacion', 'explicarme', 'sencillo', 'sencilla', 'sencillos', 'sencillas', 'palabras',
+        'significa', 'significado', 'entender', 'entiendo', 'entiende', 'comprender', 'funciona', 'funcionan', 'sirve',
+        'sirven', 'usar', 'uso', 'utiliza', 'utilizar', 'implemento', 'implementar', 'implementa', 'diferencia',
+        'diferencias',
     ];
+
+    /**
+     * Letters a word is cut to for the search, so that the forms of a word match ("práctica" and "prácticas",
+     * "eléctrico" and "electrocuta").
+     */
+    private const STEM = 6;
 
     /**
      * Normalised words of a text: lower case, no accents, at least 3 characters, no stop words.
@@ -65,6 +78,16 @@ class retriever {
     }
 
     /**
+     * The words of a text as the search compares them: tokens() cut to their first letters.
+     *
+     * @param string $text Any text.
+     * @return string[] Terms in order, with repetitions.
+     */
+    public static function terms(string $text): array {
+        return array_map(fn(string $word): string => substr($word, 0, self::STEM), self::tokens($text));
+    }
+
+    /**
      * The course fragments that best match a question.
      *
      * @param int $courseid Course whose index is searched.
@@ -75,7 +98,7 @@ class retriever {
      */
     public static function search(int $courseid, string $query, int $limit = 6, int $maxchars = 24000): array {
         global $DB;
-        $querywords = array_unique(self::tokens($query));
+        $querywords = array_unique(self::terms($query));
         if (!$querywords) {
             return [];
         }
@@ -90,7 +113,7 @@ class retriever {
         $lengths = [];
         $df = array_fill_keys($querywords, 0);
         foreach ($chunks as $id => $chunk) {
-            $words = self::tokens($chunk->title . ' ' . $chunk->content);
+            $words = self::terms($chunk->title . ' ' . $chunk->content);
             $lengths[$id] = max(1, count($words));
             $counts = array_count_values($words);
             foreach ($querywords as $word) {

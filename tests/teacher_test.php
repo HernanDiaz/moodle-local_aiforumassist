@@ -168,7 +168,6 @@ final class teacher_test extends \advanced_testcase {
 
         $result = responder::preview($setup['course'], 'What does dropout do?', $teacherid);
         $this->assertSame('answer', $result->outcome);
-        $this->assertTrue($result->isquestion);
         $this->assertNull($result->duplicate);
         $this->assertStringStartsWith('<p>Dropout switches off random neurons', $result->html);
         $this->assertStringContainsString('Regularisation', $result->html);
@@ -178,7 +177,6 @@ final class teacher_test extends \advanced_testcase {
         $this->assertSame('graded_task', responder::preview($setup['course'], 'Code of the final project', $teacherid)->outcome);
         $failed = responder::preview($setup['course'], 'dropout', $teacherid);
         $this->assertSame('ai_error', $failed->outcome);
-        $this->assertFalse($failed->isquestion);
         $this->assertSame('401: Incorrect API key provided', $failed->error);
 
         $this->assertEquals(0, $DB->count_records('local_aiforumassist_draft'));

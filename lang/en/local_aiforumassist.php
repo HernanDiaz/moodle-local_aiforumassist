@@ -117,7 +117,6 @@ $string['preview_duplicate'] = 'In the forum, it would first point the student t
 $string['preview_fragments'] = 'Excerpts of the materials it read ({$a})';
 $string['preview_intro'] = 'Ask a question as a student would. {$a} answers it here from the course materials and your notes; nothing is posted in the forums. Each try is one AI call, which does not count for the daily limit.';
 $string['preview_nofragments'] = 'No excerpt of the materials matched the question.';
-$string['preview_notdetected'] = 'In the forum, this post would not be taken for a question unless the student wrote @{$a} in it.';
 $string['preview_outcome_ai_error'] = 'The AI provider did not answer. Try again in a moment.';
 $string['preview_outcome_graded_task'] = 'It asks for the solution of graded work: {$a} would leave it for you.';
 $string['preview_outcome_not_in_materials'] = 'The course materials and your notes do not answer it: {$a} would leave it for you.';

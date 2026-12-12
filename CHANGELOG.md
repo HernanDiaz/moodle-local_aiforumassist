@@ -5,6 +5,59 @@ here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow Moodle's `YYYYMMDDXX` plugin-version convention with a
 parallel semantic-style release name.
 
+## [v0.4.4-alpha] — 2026-12-12
+
+From a battery of realistic test posts, without and with the AI (all made up).
+
+### Changed
+
+- **New discussions always go to the AI**, which says whether they are a
+  question. The question detector missed many real ways of asking without
+  a question mark ("No me funciona el enlace del tema 4", "Quería saber
+  si el examen es online", "q es una función de activación", "I can't
+  open the notebook"), and those students got no answer. The detector now
+  only filters replies inside a discussion ("thanks", "ok"), and knows
+  more phrasings: problems ("no puedo", "no me funciona", "estoy
+  atascado", "it's broken"), "quería saber/preguntar", chat spelling
+  ("q", "xq", "pq"), stretched letters ("ayudaaa") and linking words
+  before a question word ("vale, y qué pasa si..."). «Try Tiko» no longer
+  warns that a post would not be taken for a question.
+- **Repeated questions must have the same words.** The check took
+  different questions for repeats: "when" and "where", "se puede" and
+  "no se puede", "the code of the lab" and "the report of the lab". Now
+  question words and negations count, and only a question with the same
+  words and numbers is pointed to an earlier discussion; any other gets
+  its own answer.
+- **Search finds the topic, not the asking.** Words of the asking itself
+  ("explain in simple words", "explícame", "cómo funciona") outweighed
+  the topic: "Can you explain what backpropagation is in simple words?"
+  got fragments about attention and GANs, and went to the teacher as not
+  in the materials. They are now left out, and words are compared by
+  their first six letters, so "prácticas" finds "práctica" and
+  "electrocuta" finds "eléctrico". The weekly summary still shows whole
+  words.
+- **Partial answers.** When the materials answer only part of a question
+  ("what is dropout and how do I do it in JAX?"), the AI answers that
+  part and says the rest is not in the materials, instead of passing the
+  whole question to the teacher.
+- A question that asks for the assistant's opinion, or about something
+  outside the course, is no longer taken for "not a question" (which told
+  nobody); it goes to the teacher. A post about a personal difficulty
+  (stress, health, thinking of leaving the course) goes to the teacher
+  too.
+
+### Fixed
+
+- **Long posts failed.** A question with pasted code and an error trace
+  made a prompt too large for the provider (Groq answered 413), and went
+  to the teacher as an AI error. Each post is now shortened in the prompt
+  (keeping its beginning and its end), and the excerpts get the room the
+  discussion leaves.
+- "#no IA" and "#sin IA" with a space are understood.
+- Errors that say the service is unavailable or overloaded are retried
+  later, like rate limits.
+- 41 PHPUnit tests.
+
 ## [v0.4.3-alpha] — 2026-12-11
 
 ### Changed

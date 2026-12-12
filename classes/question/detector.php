@@ -17,14 +17,18 @@
 namespace local_aiforumassist\question;
 
 /**
- * Cheap filter before calling the AI: does a forum post look like a question or a request for help?
+ * Cheap filter before calling the AI for a reply inside a discussion: does it look like a question or a request
+ * for help, or is it a "thanks" or "ok"? (The first post of a discussion always goes to the AI, which says
+ * whether it is a question: in a forum for questions it nearly always is, and many are written without a
+ * question mark or a question word.)
  *
  * Generous on purpose: a false positive costs one AI call (which then says it is not a question);
  * a false negative leaves a student without an answer. A post passes when it has a question mark, a phrase
- * that asks for something anywhere ("no entiendo", "necesito", "I need"...), or a sentence or clause that opens
- * with a question word, after any greeting ("Hola profe, cómo se..."). Question words in the middle of a
- * sentence ("creo que ya lo entiendo") do not count: in Spanish they are in almost every sentence. The "Re: ..."
- * subject of a reply is ignored, because it repeats the subject of the discussion.
+ * that asks for something or tells of a problem anywhere ("no entiendo", "no me funciona", "I can't"...), or a
+ * sentence or clause that opens with a question word, after any greeting or linking word ("Hola profe, cómo
+ * se...", "Vale, y qué pasa si..."). Question words in the middle of a sentence ("creo que ya lo entiendo") do
+ * not count: in Spanish they are in almost every sentence. Letters stretched for emphasis ("ayudaaa") count once.
+ * The "Re: ..." subject of a reply is ignored, because it repeats the subject of the discussion.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -33,28 +37,38 @@ namespace local_aiforumassist\question;
 class detector {
     /** Phrases that ask for something wherever they are (without accents, lower case). */
     private const SIGNALS = [
-        'alguien sabe', 'duda', 'dudas', 'pregunta', 'no entiendo', 'no me queda claro', 'no se', 'ayuda', 'ayudar',
-        'se puede', 'hay que', 'tengo que', 'debo', 'podria', 'podrias', 'podeis', 'puedes', 'error', 'no funciona',
-        'no consigo', 'necesito', 'necesitaria', 'quisiera', 'me gustaria saber', 'busco', 'no encuentro', 'no veo',
-        'no me sale', 'no me deja', 'no aparece', 'no carga', 'no se abre', 'falta', 'faltan', 'por favor', 'porfa',
-        'pasame', 'pasadme', 'me pasas', 'me pasais', 'mandame', 'enviame', 'alguien tiene',
-        'question', 'anyone know', 'not sure', 'confused', 'help', "doesn't work", 'does not work', "don't understand",
-        'do not understand', 'stuck', 'i need', 'looking for', "can't find", 'cannot find', 'could you', 'can you',
-        'please', 'wondering', 'send me', 'anyone have',
+        'alguien sabe', 'sabe alguien', 'sabeis', 'sabria', 'sabriais', 'duda', 'dudas', 'pregunta', 'preguntar',
+        'preguntaros', 'preguntarte', 'queria saber', 'no entiendo', 'no lo entiendo', 'no me queda claro',
+        'no tengo claro', 'no lo pillo', 'no pillo', 'no se', 'ayuda', 'ayudar', 'se puede', 'hay que', 'tengo que',
+        'debo', 'podria', 'podrias', 'podeis', 'puedes', 'explicame', 'explicadme', 'me explica', 'me explicas',
+        'me explicais', 'aclarame', 'aclaradme', 'agradeceria', 'error', 'falla', 'fallo', 'problema',
+        'problemas', 'no funciona', 'no me funciona', 'no va', 'no me va', 'no abre', 'no me abre', 'no compila',
+        'no me compila', 'no carga', 'no me carga', 'no puedo', 'no consigo', 'no logro', 'atascado', 'atascada',
+        'bloqueado', 'bloqueada', 'roto', 'rota', 'cuelga', 'me he perdido', 'estoy perdido', 'estoy perdida',
+        'necesito', 'necesitaria', 'quisiera', 'me gustaria', 'busco', 'no encuentro', 'no veo', 'me sale',
+        'no me sale', 'no me deja', 'no aparece', 'no se abre', 'falta', 'faltan', 'por favor', 'porfa', 'pasame',
+        'pasadme', 'me pasas', 'me pasais', 'mandame', 'enviame', 'alguien tiene', 'xq', 'pq', 'porq',
+        'question', 'anyone know', 'not sure', 'not clear', 'unclear', 'confused', 'help', "doesn't work",
+        'does not work', "don't understand", 'do not understand', "don't get", 'stuck', 'struggling', 'i need',
+        'looking for', "can't", 'cannot', "won't", 'unable', 'could you', 'can you', 'please', 'wondering', 'send me',
+        'anyone have', 'any idea', 'no idea', 'problem', 'problems', 'issue', 'issues', 'trouble', 'broken', 'crash',
+        'crashes', 'crashing',
     ];
 
     /** Question words: they count when they open a sentence or a clause. */
     private const OPENERS = [
-        'que', 'como', 'cuando', 'donde', 'cual', 'cuales', 'cuanto', 'cuanta', 'cuantos', 'cuantas', 'quien', 'quienes',
-        'por que', 'para que', 'what', 'how', 'when', 'where', 'which', 'who', 'why', 'is', 'are', 'do', 'does', 'did',
-        'can', 'could', 'should', 'would', 'will',
+        'que', 'q', 'k', 'como', 'cuando', 'donde', 'cual', 'cuales', 'cuanto', 'cuanta', 'cuantos', 'cuantas', 'quien',
+        'quienes', 'por que', 'para que', 'para cuando', 'hasta cuando', 'a que', 'en que', 'de que', 'no me',
+        'what', 'how', 'when', 'where', 'which', 'who', 'why', 'is', 'are', 'do', 'does', 'did', 'can', 'could',
+        'should', 'would', 'will',
     ];
 
-    /** Words that may come before the question itself: greetings and forms of address. */
+    /** Words that may come before the question itself: greetings, forms of address and linking words. */
     private const GREETINGS = [
         'hola', 'buenas', 'buenos', 'dias', 'tardes', 'noches', 'profe', 'profesor', 'profesora', 'a', 'todos', 'todas',
-        'chicos', 'companeros', 'una', 'otra', 'hi', 'hello', 'hey', 'dear', 'teacher', 'everyone', 'all', 'good',
-        'morning', 'afternoon', 'evening', 'quick',
+        'chicos', 'companeros', 'una', 'otra', 'y', 'e', 'pero', 'entonces', 'vale', 'ok', 'oye', 'perdon',
+        'hi', 'hello', 'hey', 'dear', 'teacher', 'everyone', 'all', 'good', 'morning', 'afternoon', 'evening', 'quick',
+        'and', 'but', 'so', 'then', 'sorry',
     ];
 
     /**
@@ -72,6 +86,7 @@ class detector {
             return true;
         }
         $text = \core_text::specialtoascii(\core_text::strtolower($text));
+        $text = preg_replace('/([a-z])\1{2,}/', '$1', $text);
         $plain = ' ' . self::words($text) . ' ';
         foreach (self::SIGNALS as $signal) {
             if (str_contains($plain, ' ' . $signal . ' ')) {

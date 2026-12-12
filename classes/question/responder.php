@@ -61,6 +61,18 @@ class responder {
     /** The AI provider failed for a passing reason (rate limit, server error, network): try again later. */
     public const RETRY = 'retry';
 
+    /** Most characters of the post to answer sent to the AI (pasted code and error traces can be very long). */
+    private const MAX_QUESTION_CHARS = 4000;
+
+    /** Most characters of each earlier post of the discussion sent to the AI. */
+    private const MAX_EARLIER_CHARS = 1000;
+
+    /** Characters for the discussion and the excerpts together; the excerpts get what the discussion leaves. */
+    private const MAX_CONTEXT_CHARS = 14000;
+
+    /** Fewest characters of excerpts, however long the discussion. */
+    private const MIN_EXCERPT_CHARS = 4000;
+
     /**
      * Handle one forum post.
      *
@@ -103,7 +115,9 @@ class responder {
         if (!$mentioned && (self::declined($earlier) || feedback::escalated((int) $discussion->id))) {
             return self::SKIPPED;
         }
-        if (!$mentioned && !detector::is_question((string) $post->subject, (string) $post->message)) {
+        // A new discussion always goes to the AI, which says whether it is a question; replies ("thanks", "ok")
+        // are filtered first, to save the call.
+        if (!$mentioned && $post->parent && !detector::is_question((string) $post->subject, (string) $post->message)) {
             return self::NOT_QUESTION;
         }
 
@@ -173,9 +187,9 @@ class responder {
      * @param \stdClass $course The course.
      * @param string $question The question, as a student would write it (plain text).
      * @param int $userid The teacher trying it.
-     * @return \stdClass isquestion (whether the question detector picks it up), duplicate (earlier discussion
-     *     it would point to, or null), outcome (answer | not_question | graded_task | not_in_materials | ai_error),
-     *     html (the answer with its sources), fragments (titles of the excerpts sent to the AI), error (or null).
+     * @return \stdClass duplicate (earlier discussion it would point to, or null), outcome (answer | not_question |
+     *     graded_task | not_in_materials | ai_error), html (the answer with its sources), fragments (titles of the
+     *     excerpts sent to the AI), error (or null).
      */
     public static function preview(\stdClass $course, string $question, int $userid): \stdClass {
         $config = course_config::get((int) $course->id);
@@ -191,7 +205,6 @@ class responder {
         audit::ai_call((int) $course->id, 'preview', $prompt, $result, 0, $userid);
 
         $out = (object) [
-            'isquestion' => detector::is_question('', s($question)),
             'duplicate' => duplicates::find($course, null, '', s($question)),
             'outcome' => 'ai_error',
             'html' => '',
@@ -233,7 +246,14 @@ class responder {
         string $query,
         bool $direct
     ): array {
-        $chunks = retriever::search((int) $course->id, $query);
+        $last = count($thread) - 1;
+        $used = 0;
+        foreach ($thread as $i => $post) {
+            $thread[$i]['text'] = self::shorten($post['text'], $i === $last ? self::MAX_QUESTION_CHARS : self::MAX_EARLIER_CHARS);
+            $used += \core_text::strlen($thread[$i]['subject'] . $thread[$i]['text']);
+        }
+        $room = max(self::MIN_EXCERPT_CHARS, self::MAX_CONTEXT_CHARS - $used);
+        $chunks = retriever::search((int) $course->id, self::shorten($query, self::MAX_QUESTION_CHARS), 6, $room);
         $facts = course_facts::build($course, time());
         $language = course_config::language($course);
         $prompt = prompt::build(
@@ -247,6 +267,23 @@ class responder {
             (string) $config->notes
         );
         return [$prompt, $chunks, $facts, $language];
+    }
+
+    /**
+     * A text cut to a length, keeping its beginning and its end (where a pasted error trace says what failed and the
+     * student usually asks).
+     *
+     * @param string $text Text.
+     * @param int $max Most characters.
+     * @return string
+     */
+    private static function shorten(string $text, int $max): string {
+        if (\core_text::strlen($text) <= $max) {
+            return $text;
+        }
+        $head = (int) ($max * 2 / 3);
+        return rtrim(\core_text::substr($text, 0, $head)) . "\n[…]\n"
+            . ltrim(\core_text::substr($text, -($max - $head)));
     }
 
     /**
@@ -307,13 +344,15 @@ class responder {
 
     /**
      * Whether an AI error is likely to pass if the call is repeated later: a rate limit (429), a server
-     * error (5xx), a timeout or a network failure. Other errors (a wrong API key, a removed model) need a person.
+     * error (5xx), an overloaded or unavailable service, a timeout or a network failure. Other errors (a wrong API
+     * key, a removed model) need a person.
      *
      * @param string $error Error message from the AI subsystem.
      * @return bool
      */
     public static function is_transient(string $error): bool {
-        $pattern = '/\b(?:429|5\d\d)\b|rate.?limit|too many requests|timed? ?out|connection|could not resolve|curl/i';
+        $pattern = '/\b(?:429|5\d\d)\b|rate.?limit|too many requests|timed? ?out|connection|could not resolve|curl|'
+            . 'unavailable|overloaded/i';
         return preg_match($pattern, $error) === 1;
     }
 

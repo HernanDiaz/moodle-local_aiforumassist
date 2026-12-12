@@ -117,7 +117,6 @@ $string['preview_duplicate'] = 'En el foro, primero remitiría al alumno a una d
 $string['preview_fragments'] = 'Fragmentos de los materiales que ha leído ({$a})';
 $string['preview_intro'] = 'Haz una pregunta como la haría un alumno. {$a} la responde aquí con los materiales del curso y tus notas; no se publica nada en los foros. Cada prueba es una llamada a la IA, que no cuenta para el límite diario.';
 $string['preview_nofragments'] = 'Ningún fragmento de los materiales coincide con la pregunta.';
-$string['preview_notdetected'] = 'En el foro, este mensaje no se tomaría por una pregunta salvo que el alumno escribiera @{$a}.';
 $string['preview_outcome_ai_error'] = 'El proveedor de IA no ha respondido. Inténtalo de nuevo en un momento.';
 $string['preview_outcome_graded_task'] = 'Pide la solución de un trabajo evaluable: {$a} te la dejaría a ti.';
 $string['preview_outcome_not_in_materials'] = 'Ni los materiales del curso ni tus notas la responden: {$a} te la dejaría a ti.';

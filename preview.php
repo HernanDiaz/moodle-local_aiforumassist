@@ -67,10 +67,6 @@ if ($result) {
         );
         echo $OUTPUT->notification(get_string('preview_duplicate', 'local_aiforumassist', $link), notification::NOTIFY_INFO, false);
     }
-    if (!$result->isquestion) {
-        $message = get_string('preview_notdetected', 'local_aiforumassist', $name);
-        echo $OUTPUT->notification($message, notification::NOTIFY_INFO, false);
-    }
     if ($result->outcome === 'answer') {
         echo $OUTPUT->box(format_text($result->html, FORMAT_HTML, ['context' => $context]), 'generalbox p-3');
     } else {

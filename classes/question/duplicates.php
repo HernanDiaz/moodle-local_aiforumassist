@@ -24,8 +24,11 @@ use local_aiforumassist\tiko;
  * Finds an earlier discussion that asks the same as a new one and already has an answer, so the student is
  * pointed to it instead of getting the same answer again.
  *
- * The comparison is lexical and cautious: the two questions must share most of their words (without case,
- * accents or common words), and the same numbers, so "práctica 2" and "práctica 3" are different questions.
+ * The comparison is lexical and strict: the two questions must have the same words (without case, accents,
+ * greetings or common words) and the same numbers. Question words and negations count, so "when" and "where",
+ * or "se puede" and "no se puede", are different questions, and so are "práctica 2" and "práctica 3". A repeat
+ * that is not caught only costs an AI call; a different question taken for a repeat would send the student to a
+ * discussion that does not answer them.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -35,14 +38,15 @@ class duplicates {
     /** Most recent discussions compared. */
     private const MAX_CANDIDATES = 300;
 
-    /** Fewest words the two questions must share. */
-    private const MIN_SHARED = 3;
+    /** Fewest words a question must have to be compared: shorter ones say too little. */
+    private const MIN_WORDS = 3;
 
-    /** Least share of the shorter question's words that the other one has. */
-    private const MIN_OVERLAP = 0.75;
-
-    /** Least Jaccard similarity of the two questions' words. */
-    private const MIN_JACCARD = 0.4;
+    /** Question words and negations (without accents), kept although the search drops them as common words. */
+    private const KEEP = [
+        'no', 'ni', 'nunca', 'sin', 'que', 'como', 'cuando', 'donde', 'cual', 'cuales', 'cuanto', 'cuanta', 'cuantos',
+        'cuantas', 'quien', 'quienes', 'porque', 'not', 'never', 'without', 'what', 'how', 'when', 'where', 'which',
+        'who', 'whom', 'whose', 'why',
+    ];
 
     /**
      * An earlier discussion of the course's active forums that asks the same and has an answer from the teaching
@@ -57,9 +61,9 @@ class duplicates {
      */
     public static function find(\stdClass $course, ?\stdClass $discussion, string $subject, string $message): ?\stdClass {
         global $DB;
-        [$words, $numbers] = self::words($subject . "\n" . $message);
+        $question = self::words($subject . "\n" . $message);
         $forums = course_config::active_forums((int) $course->id);
-        if (count($words) < self::MIN_SHARED || !$forums) {
+        if (count($question[0]) < self::MIN_WORDS || !$forums) {
             return null;
         }
         [$insql, $params] = $DB->get_in_or_equal($forums, SQL_PARAMS_NAMED);
@@ -86,27 +90,28 @@ class duplicates {
             self::MAX_CANDIDATES
         );
 
-        $matches = [];
-        foreach ($candidates as $candidate) {
-            [$other, $othernumbers] = self::words($candidate->subject . "\n" . $candidate->message);
-            $shared = count(array_intersect_key($words, $other));
-            if ($numbers != $othernumbers || $shared < self::MIN_SHARED) {
-                continue;
-            }
-            $overlap = $shared / min(count($words), count($other));
-            $jaccard = $shared / count($words + $other);
-            if ($overlap >= self::MIN_OVERLAP && $jaccard >= self::MIN_JACCARD) {
-                $matches[$candidate->id] = $jaccard;
-            }
-        }
-        arsort($matches);
         $context = \context_course::instance($course->id);
-        foreach (array_keys($matches) as $id) {
-            if (self::answered($id, $context)) {
-                return $DB->get_record('forum_discussions', ['id' => $id]);
+        foreach ($candidates as $candidate) {
+            $other = self::words($candidate->subject . "\n" . $candidate->message);
+            if (self::same($question, $other) && self::answered((int) $candidate->id, $context)) {
+                return $DB->get_record('forum_discussions', ['id' => $candidate->id]);
             }
         }
         return null;
+    }
+
+    /**
+     * Whether two questions ask the same: the same words and the same numbers.
+     *
+     * @param array $one Words and numbers of a question (words()).
+     * @param array $other Words and numbers of the other question.
+     * @return bool
+     */
+    private static function same(array $one, array $other): bool {
+        [$words, $numbers] = $one;
+        [$otherwords, $othernumbers] = $other;
+        return count($words) >= self::MIN_WORDS && $numbers == $othernumbers
+            && count($words) === count($otherwords) && !array_diff_key($words, $otherwords);
     }
 
     /**
@@ -161,16 +166,20 @@ class duplicates {
     }
 
     /**
-     * The distinct words of a question, and its numbers (any length).
+     * The distinct words of a question that say what it asks (the search's words, plus question words and
+     * negations), and its numbers (any length).
      *
      * @param string $text Subject and message.
      * @return array{0: array<string, bool>, 1: string[]}
      */
     private static function words(string $text): array {
         $plain = \core_text::specialtoascii(\core_text::strtolower(html_to_text($text, 0, false)));
+        $plain = str_replace(["n't", "n\u{2019}t", 'cannot'], [' not', ' not', 'can not'], $plain);
         preg_match_all('/\d+/', $plain, $numbers);
         $numbers = array_values(array_unique(array_map(fn($n) => ltrim($n, '0') ?: '0', $numbers[0])));
         sort($numbers);
-        return [array_fill_keys(retriever::tokens($plain), true), $numbers];
+        preg_match_all('/[a-z]+/', $plain, $all);
+        $kept = array_intersect($all[0], self::KEEP);
+        return [array_fill_keys(array_merge(retriever::terms($plain), $kept), true), $numbers];
     }
 }

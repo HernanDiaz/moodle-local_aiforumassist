@@ -45,11 +45,15 @@ final class content_test extends \advanced_testcase {
     }
 
     /**
-     * Words are compared without case or accents, and stop words are ignored.
+     * Words are compared without case or accents; stop words and the words of the asking itself ("explain it in
+     * simple words") are ignored; the search compares the first letters of each word, so its forms match.
      */
     public function test_tokens_ignore_case_accents_and_stopwords(): void {
         $this->assertSame(['perceptron', 'multicapa'], retriever::tokens('¿Qué es el PERCEPTRÓN multicapa?'));
         $this->assertSame(['dropout', 'reduce', 'overfitting'], retriever::tokens('How does dropout reduce the overfitting?'));
+        $this->assertSame(['dropout'], retriever::tokens('Can you explain dropout in simple words?'));
+        $this->assertSame(['compan', 'electr'], retriever::terms('¿Qué hago si un compañero se electrocuta?'));
+        $this->assertSame(retriever::terms('práctica eléctrica'), retriever::terms('Prácticas eléctricas'));
     }
 
     /**
@@ -73,6 +77,14 @@ final class content_test extends \advanced_testcase {
             'course' => $course->id, 'name' => 'Exam answers', 'visible' => 0,
             'content' => '<p>Secret: the answer to question 3 is dropout.</p>',
         ]);
+        $generator->create_module('page', [
+            'course' => $course->id, 'name' => 'Glossary', 'section' => 1,
+            'content' => '<p>We explain every term in simple words: simple words and simple examples.</p>',
+        ]);
+        $generator->create_module('page', [
+            'course' => $course->id, 'name' => 'Electrical safety', 'section' => 1,
+            'content' => '<p>Riesgo eléctrico: no toques nunca un cable pelado.</p>',
+        ]);
         $generator->create_module('book', ['course' => $course->id, 'name' => 'Handbook']);
         $book = $DB->get_record('book', ['course' => $course->id], '*', MUST_EXIST);
         $generator->get_plugin_generator('mod_book')->create_chapter([
@@ -91,6 +103,11 @@ final class content_test extends \advanced_testcase {
         $hits = retriever::search((int) $course->id, 'Why does dropout help against overfitting?');
         $this->assertSame(get_section_name($course, 1) . ' · Regularisation', $hits[0]->title);
         $this->assertSame([], retriever::search((int) $course->id, 'the and of'));
+        // The topic counts, not the words of the asking; and other forms of a word are found.
+        $hits = retriever::search((int) $course->id, 'Can you explain dropout in simple words?');
+        $this->assertSame(get_section_name($course, 1) . ' · Regularisation', $hits[0]->title);
+        $hits = retriever::search((int) $course->id, '¿Qué hago si alguien se electrocuta?');
+        $this->assertSame(get_section_name($course, 1) . ' · Electrical safety', $hits[0]->title);
     }
 
     /**

@@ -34,8 +34,8 @@ use local_aiforumassist\question\responder;
  */
 final class question_test extends \advanced_testcase {
     /**
-     * Questions and requests are recognised with or without a question mark; question words in the middle of a
-     * sentence, thank-you notes and announcements are not.
+     * Questions, requests and problems are recognised with or without a question mark, also in chat spelling;
+     * question words in the middle of a sentence, thank-you notes and announcements are not.
      */
     public function test_detector(): void {
         $this->assertTrue(detector::is_question('Lab', '<p>When is the lab due?</p>'));
@@ -53,6 +53,13 @@ final class question_test extends \advanced_testcase {
         $this->assertTrue(detector::is_question('Re: Duda', '<p>Gracias. Y en la práctica 3 hay que normalizar</p>'));
         $this->assertFalse(detector::is_question('Grupo', '<p>Hola a todos, os dejo el enlace que comenté en clase.</p>'));
         $this->assertFalse(detector::is_question('Thanks', '<p>Thanks, that is what I was missing.</p>'));
+        $this->assertTrue(detector::is_question('Re: Duda', '<p>Gracias, pero no me funciona el enlace del tema 4</p>'));
+        $this->assertTrue(detector::is_question('Re: Práctica 2', '<p>Quería preguntar una cosa del apartado b</p>'));
+        $this->assertTrue(detector::is_question('Re: Práctica 2', '<p>No puedo entregarla</p>'));
+        $this->assertTrue(detector::is_question('Re: Lab 2', "<p>Thanks. I can't open the notebook though</p>"));
+        $this->assertTrue(detector::is_question('Re: Lab 2', '<p>ayudaaa sigue sin compilar</p>'));
+        $this->assertTrue(detector::is_question('Re: Tema 2', '<p>vale y q es una función de activación</p>'));
+        $this->assertFalse(detector::is_question('Re: Duda', '<p>Vale, mil gracias</p>'));
     }
 
     /**
@@ -105,6 +112,8 @@ final class question_test extends \advanced_testcase {
         $this->assertStringContainsString('Dropout randomly switches off neurons', $ai->prompts[0]);
         $this->assertStringContainsString('I am [STUDENT]. What is dropout for?', $ai->prompts[0]);
         $this->assertStringNotContainsString('Soler', $ai->prompts[0]);
+        $this->assertStringContainsString('If they answer only part of the question, answer that part', $ai->prompts[0]);
+        $this->assertStringContainsString('If the student tells of a personal difficulty', $ai->prompts[0]);
         $this->assertSame(1, $DB->count_records('local_aiforumassist_log', ['draftid' => $draft->id]));
 
         // The teacher is told there is a draft to review.
@@ -136,7 +145,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * No AI call when there is nothing to answer: a thank-you note, a teacher already replied, a teacher's own post,
+     * No AI call when there is nothing to answer: a thank-you reply, a teacher already replied, a teacher's own post,
      * or a forum where the assistant is off.
      */
     public function test_nothing_to_answer(): void {
@@ -146,8 +155,12 @@ final class question_test extends \advanced_testcase {
         $setup = $plugin->create_course_with_forum();
         $ai = $plugin->stub_ai([$plugin->ai_answer()]);
 
-        $thanks = $plugin->create_question($setup['forum'], $setup['student'], 'Thanks', '<p>Thank you for the slides!</p>');
-        $this->assertSame(responder::NOT_QUESTION, responder::process((int) $thanks->firstpost));
+        $discussion = $plugin->create_question($setup['forum'], $setup['student'], 'Slides', '<p>Where are the slides?</p>');
+        $thanks = $this->getDataGenerator()->get_plugin_generator('mod_forum')->create_post([
+            'discussion' => $discussion->id, 'parent' => $discussion->firstpost, 'userid' => $setup['student']->id,
+            'subject' => 'Re: Slides', 'message' => '<p>Found them, thank you!</p>', 'created' => time() + 1,
+        ]);
+        $this->assertSame(responder::NOT_QUESTION, responder::process((int) $thanks->id));
 
         $answered = $plugin->create_question($setup['forum'], $setup['student'], 'Lab', '<p>When is lab 2 due?</p>');
         $this->getDataGenerator()->get_plugin_generator('mod_forum')->create_post([
@@ -165,6 +178,55 @@ final class question_test extends \advanced_testcase {
 
         $this->assertSame([], $ai->prompts);
         $this->assertSame(0, $DB->count_records('local_aiforumassist_draft'));
+    }
+
+    /**
+     * A new discussion goes to the AI even when it does not look like a question, and the AI decides: many questions
+     * are written without a question mark or a question word.
+     */
+    public function test_new_discussions_go_to_the_ai(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $plugin = $this->getDataGenerator()->get_plugin_generator('local_aiforumassist');
+        $setup = $plugin->create_course_with_forum();
+        $ai = $plugin->stub_ai([$plugin->ai_answer(), $plugin->ai_answer(['is_question' => false, 'answer' => ''])]);
+        $this->redirectMessages();
+
+        $this->assertFalse(detector::is_question('Optimisers', '<p>Entre Adam y SGD cuál es mejor</p>'));
+        $question = $plugin->create_question(
+            $setup['forum'],
+            $setup['student'],
+            'Optimisers',
+            '<p>Entre Adam y SGD cuál es mejor</p>'
+        );
+        $this->assertSame(responder::DRAFTED, responder::process((int) $question->firstpost));
+
+        $news = $plugin->create_question($setup['forum'], $setup['student'], 'Article', '<p>Comparto este artículo</p>');
+        $this->assertSame(responder::NOT_QUESTION, responder::process((int) $news->firstpost));
+        $this->assertCount(2, $ai->prompts);
+        $this->assertFalse($DB->record_exists('local_aiforumassist_draft', ['postid' => $news->firstpost]));
+    }
+
+    /**
+     * A very long post (pasted code, an error trace) is shortened in the prompt, keeping its beginning and its end,
+     * so the prompt stays within what AI providers accept.
+     */
+    public function test_long_posts_are_shortened(): void {
+        $this->resetAfterTest();
+        $plugin = $this->getDataGenerator()->get_plugin_generator('local_aiforumassist');
+        $setup = $plugin->create_course_with_forum();
+        $ai = $plugin->stub_ai([$plugin->ai_answer()]);
+        $this->redirectMessages();
+        $trace = str_repeat("File \"model.py\", line 12, in fit\n", 400);
+        $message = '<p>My training fails with this trace:</p><pre>' . $trace . '</pre><p>ValueError: shapes do not match. Why?</p>';
+        $question = $plugin->create_question($setup['forum'], $setup['student'], 'Training error', $message);
+
+        $this->assertSame(responder::DRAFTED, responder::process((int) $question->firstpost));
+        $prompt = $ai->prompts[0];
+        $this->assertStringContainsString('My training fails with this trace:', $prompt);
+        $this->assertStringContainsString('ValueError: shapes do not match. Why?', $prompt);
+        $this->assertStringContainsString('[…]', $prompt);
+        $this->assertLessThan(\core_text::strlen($trace), \core_text::strlen($prompt));
     }
 
     /**

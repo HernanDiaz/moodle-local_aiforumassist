@@ -65,6 +65,7 @@ final class students_test extends \advanced_testcase {
         $this->assertTrue(tiko::is_declined('<p>Solo para el profe #noIA</p>'));
         $this->assertTrue(tiko::is_declined('#NoAI please'));
         $this->assertTrue(tiko::is_declined('#sin-ia'));
+        $this->assertTrue(tiko::is_declined('Prefiero al profe #no IA'));
         $this->assertFalse(tiko::is_declined('#noIAs'));
         $this->assertFalse(tiko::is_declined('no IA'));
     }
@@ -163,7 +164,7 @@ final class students_test extends \advanced_testcase {
 
     /**
      * A question already answered in an earlier discussion gets a link to it, without an AI call; the same question
-     * about another lab, or another question, gets an answer.
+     * about another lab, or with another question word or a "not", gets an answer.
      */
     public function test_repeated_questions(): void {
         global $DB;
@@ -177,7 +178,7 @@ final class students_test extends \advanced_testcase {
         $this->assertSame(responder::POSTED, responder::process((int) $first->firstpost));
 
         $other = $this->getDataGenerator()->create_and_enrol($setup['course'], 'student');
-        $text = '<p>Why does dropout reduce the overfitting? (lab 2)</p>';
+        $text = '<p>Hi! How does dropout reduce the overfitting? (lab 2)</p>';
         $same = $plugin->create_question($setup['forum'], $other, 'Lab 2 dropout', $text);
         $this->assertSame(responder::POSTED, responder::process((int) $same->firstpost));
         $this->assertCount(1, $ai->prompts);
@@ -194,7 +195,12 @@ final class students_test extends \advanced_testcase {
         $this->assertNull(duplicates::find($setup['course'], $discussion, 'Dropout in lab 3', $text));
         $this->assertSame(responder::POSTED, responder::process((int) $lab3->firstpost));
         $this->assertCount(2, $ai->prompts);
-        $this->assertEquals($first->id, duplicates::find($setup['course'], null, '', 'Dropout, overfitting and lab 2?')->id);
+        $found = duplicates::find($setup['course'], null, '', 'How does dropout reduce overfitting, lab 2?');
+        $this->assertEquals($first->id, $found->id);
+
+        // A question word or a "not" makes another question.
+        $this->assertNull(duplicates::find($setup['course'], null, '', 'Why does dropout reduce overfitting, lab 2?'));
+        $this->assertNull(duplicates::find($setup['course'], null, '', "How doesn't dropout reduce overfitting, lab 2?"));
     }
 
     /**

@@ -73,13 +73,14 @@ class tiko {
     }
 
     /**
-     * Whether a post asks the assistant not to answer: "#noIA", "#noAI" or "#sinIA", without case.
+     * Whether a post asks the assistant not to answer: "#noIA", "#noAI" or "#sinIA", without case, also written
+     * "#no-IA" or "#no IA".
      *
      * @param string $text Subject and message of the post (HTML or plain text).
      * @return bool
      */
     public static function is_declined(string $text): bool {
-        $pattern = '/(?<![\p{L}\p{N}_])#(?:no|sin)[-_]?(?:ia|ai)(?![\p{L}\p{N}_])/iu';
+        $pattern = '/(?<![\p{L}\p{N}_])#(?:no|sin)[-_ ]?(?:ia|ai)(?![\p{L}\p{N}_])/iu';
         return preg_match($pattern, html_to_text($text, 0, false)) === 1;
     }
 
