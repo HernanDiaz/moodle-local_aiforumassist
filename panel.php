@@ -24,7 +24,7 @@
 
 require_once(__DIR__ . '/../../config.php');
 
-use local_aiforumassist\content\indexer;
+use local_aicourseindex\content\indexer;
 use local_aiforumassist\course_config;
 use local_aiforumassist\feedback;
 use local_aiforumassist\tiko;
@@ -42,7 +42,7 @@ if (!\local_aiforumassist\availability::is_available_in_course($course)) {
 
 $url = new moodle_url('/local/aiforumassist/panel.php', ['courseid' => $course->id, 'show' => $show]);
 if ($action === 'reindex' && confirm_sesskey()) {
-    $stats = \local_aiforumassist\content\indexer::index_course($course->id);
+    $stats = \local_aicourseindex\content\indexer::index_course($course->id);
     $message = get_string('panel_reindexed', 'local_aiforumassist', (object) $stats);
     redirect($url, $message, null, \core\output\notification::NOTIFY_SUCCESS);
 }
@@ -60,7 +60,8 @@ echo $OUTPUT->heading(get_string('pluginname', 'local_aiforumassist'));
 $name = tiko::name();
 $settingsurl = new moodle_url('/local/aiforumassist/coursesettings.php', ['courseid' => $course->id]);
 $previewurl = new moodle_url('/local/aiforumassist/preview.php', ['courseid' => $course->id]);
-$fragments = $DB->count_records('local_aiforumassist_chunk', ['courseid' => $course->id]);
+$fragments = indexer::fragment_count($course->id);
+$indexedtime = indexer::last_indexed($course->id);
 $modes = array_count_values(course_config::active_forum_modes($course->id)) + [
     course_config::MODE_AUTO => 0, course_config::MODE_DRAFT => 0,
 ];
@@ -76,9 +77,9 @@ if ($config->enabled && !$modes[course_config::MODE_AUTO]) {
         'auto' => $modes[course_config::MODE_AUTO], 'draft' => $modes[course_config::MODE_DRAFT], 'name' => $name,
     ]);
 }
-$index = $config->indexedtime
+$index = $indexedtime
     ? get_string('panel_index', 'local_aiforumassist', (object) [
-        'fragments' => $fragments, 'time' => userdate($config->indexedtime),
+        'fragments' => $fragments, 'time' => userdate($indexedtime),
     ])
     : get_string('panel_index_never', 'local_aiforumassist');
 $links = html_writer::link($settingsurl, get_string('panel_settings', 'local_aiforumassist')) . ' · '
@@ -89,7 +90,7 @@ echo html_writer::div(
         new moodle_url($url, ['action' => 'reindex', 'sesskey' => sesskey()]),
         get_string('panel_reindex', 'local_aiforumassist')
     ))
-    . local_aiforumassist_index_report($course->id, $name),
+    . \local_aicourseindex\output\index_report::render($course->id, $name),
     'alert alert-info'
 );
 
@@ -165,37 +166,3 @@ foreach ($drafts as $draft) {
 echo html_writer::table($table);
 echo $OUTPUT->footer();
 
-/**
- * What the last indexing could read of each activity and file, folded, with the problems first.
- *
- * @param int $courseid The course.
- * @param string $name The assistant's name.
- * @return string HTML.
- */
-function local_aiforumassist_index_report(int $courseid, string $name): string {
-    $rows = indexer::report($courseid);
-    // A resource or folder read fine is told by its files: leave out its own row (its name and description).
-    $titles = array_map(fn($row) => $row->title, $rows);
-    $rows = array_filter($rows, fn($row) => $row->status !== indexer::OK
-        || !preg_grep('/^' . preg_quote($row->title . ' · ', '/') . '/u', $titles));
-    if (!$rows) {
-        return '';
-    }
-    $fine = [indexer::OK, indexer::HIDDEN, indexer::LINK];
-    $problems = count(array_filter($rows, fn($row) => !in_array($row->status, $fine, true)));
-    $links = count(array_filter($rows, fn($row) => $row->status === indexer::LINK));
-    $items = [];
-    foreach ($rows as $row) {
-        $label = get_string('source_' . $row->status, 'local_aiforumassist');
-        if ($row->status === indexer::OK) {
-            $label = get_string('source_ok_fragments', 'local_aiforumassist', $row->fragments);
-        }
-        $class = in_array($row->status, $fine, true) ? 'text-muted' : 'text-danger';
-        $items[] = s($row->title) . ' — ' . html_writer::span(s($label), $class);
-    }
-    $summary = get_string('source_summary', 'local_aiforumassist', (object) [
-        'name' => $name, 'total' => count($rows), 'problems' => $problems, 'links' => $links,
-    ]);
-    $list = html_writer::alist($items, ['class' => 'small mb-0']);
-    return html_writer::tag('details', html_writer::tag('summary', s($summary)) . $list);
-}

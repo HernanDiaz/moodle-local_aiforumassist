@@ -25,13 +25,14 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 
 /**
- * Privacy provider of AI Forum Assistant.
+ * Privacy provider of AI Forum Pro.
  *
  * Personal data: the drafts made from a student's question (who asked, the drafted answer, and whether the
  * student found it helpful or asked for a teacher), the teacher who decided on each draft, the teacher who
- * last changed a course's settings, the audit log of teachers' decisions, and a preference with the courses
- * whose notice about the assistant the user has seen. Students' forum posts are sent to the site's AI
- * provider, with their names replaced, to draft the answers.
+ * last changed a course's settings, and a preference with the courses whose notice about the assistant the
+ * user has seen. Students' forum posts are sent to the site's AI provider, with their names replaced, to draft
+ * the answers. The log of those AI calls and of teachers' decisions is kept by AI Course Index, with its own
+ * privacy provider; deleting a student's drafts here also removes the texts of the calls about them there.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -57,13 +58,6 @@ class provider implements
             'timefeedback' => 'privacy:metadata:draft:timefeedback',
             'timecreated' => 'privacy:metadata:draft:timecreated',
         ], 'privacy:metadata:draft');
-        $collection->add_database_table('local_aiforumassist_log', [
-            'userid' => 'privacy:metadata:log:userid',
-            'action' => 'privacy:metadata:log:action',
-            'prompt' => 'privacy:metadata:log:prompt',
-            'response' => 'privacy:metadata:log:response',
-            'timecreated' => 'privacy:metadata:log:timecreated',
-        ], 'privacy:metadata:log');
         $collection->add_database_table('local_aiforumassist_course', [
             'usermodified' => 'privacy:metadata:course:usermodified',
         ], 'privacy:metadata:course');
@@ -94,12 +88,6 @@ class provider implements
         );
         $contextlist->add_from_sql(
             "SELECT ctx.id FROM {context} ctx
-               JOIN {local_aiforumassist_log} l ON l.courseid = ctx.instanceid AND ctx.contextlevel = :level
-              WHERE l.userid = :u1",
-            ['level' => CONTEXT_COURSE, 'u1' => $userid]
-        );
-        $contextlist->add_from_sql(
-            "SELECT ctx.id FROM {context} ctx
                JOIN {local_aiforumassist_course} c ON c.courseid = ctx.instanceid AND ctx.contextlevel = :level
               WHERE c.usermodified = :u1",
             ['level' => CONTEXT_COURSE, 'u1' => $userid]
@@ -118,7 +106,7 @@ class provider implements
             return;
         }
         $params = ['courseid' => $context->instanceid];
-        $fields = ['authorid' => 'draft', 'decidedby' => 'draft', 'userid' => 'log', 'usermodified' => 'course'];
+        $fields = ['authorid' => 'draft', 'decidedby' => 'draft', 'usermodified' => 'course'];
         foreach ($fields as $field => $table) {
             $userlist->add_from_sql($field, "SELECT $field FROM {local_aiforumassist_$table} WHERE courseid = :courseid", $params);
         }
@@ -158,18 +146,9 @@ class provider implements
                     'timedecided' => $draft->timedecided ? transform::datetime($draft->timedecided) : null,
                 ];
             }
-            $decisions = $DB->get_records(
-                'local_aiforumassist_log',
-                ['courseid' => $context->instanceid, 'userid' => $userid],
-                'timecreated',
-                'id, action, timecreated'
-            );
-            if ($export || $decisions) {
+            if ($export) {
                 writer::with_context($context)->export_data([get_string('pluginname', 'local_aiforumassist')], (object) [
                     'drafts' => $export,
-                    'decisions' => array_values(array_map(fn($log) => (object) [
-                        'action' => $log->action, 'time' => transform::datetime($log->timecreated),
-                    ], $decisions)),
                 ]);
             }
         }
@@ -203,7 +182,6 @@ class provider implements
             return;
         }
         $DB->delete_records('local_aiforumassist_draft', ['courseid' => $context->instanceid]);
-        $DB->delete_records('local_aiforumassist_log', ['courseid' => $context->instanceid]);
         $DB->set_field('local_aiforumassist_course', 'usermodified', 0, ['courseid' => $context->instanceid]);
     }
 
@@ -234,7 +212,8 @@ class provider implements
     }
 
     /**
-     * Drafts made from these users' questions are deleted; their decisions and settings changes are anonymised.
+     * Drafts made from these users' questions are deleted, with the texts sent to the AI about them; their decisions
+ * and settings changes are anonymised.
      *
      * @param int $courseid Course.
      * @param int[] $userids Users.
@@ -249,18 +228,9 @@ class provider implements
         // The AI calls behind a student's drafts quote their question: keep the call (for the daily limit), not the text.
         $asked = "courseid = :courseid AND authorid $insql";
         $draftids = $DB->get_fieldset_select('local_aiforumassist_draft', 'id', $asked, $params);
-        if ($draftids) {
-            [$draftsql, $draftparams] = $DB->get_in_or_equal($draftids, SQL_PARAMS_NAMED, 'draft');
-            $DB->set_field_select('local_aiforumassist_log', 'prompt', null, "draftid $draftsql", $draftparams);
-            $DB->set_field_select('local_aiforumassist_log', 'response', null, "draftid $draftsql", $draftparams);
-        }
+        \local_aiforumassist\audit::forget_drafts($draftids);
         $DB->delete_records_select('local_aiforumassist_draft', $asked, $params);
-        // A teacher's previews quote what they typed.
-        $previews = "courseid = :courseid AND action = 'preview' AND userid $insql";
-        $DB->set_field_select('local_aiforumassist_log', 'prompt', null, $previews, $params);
-        $DB->set_field_select('local_aiforumassist_log', 'response', null, $previews, $params);
         $DB->set_field_select('local_aiforumassist_draft', 'decidedby', 0, "courseid = :courseid AND decidedby $insql", $params);
-        $DB->set_field_select('local_aiforumassist_log', 'userid', 0, "courseid = :courseid AND userid $insql", $params);
         $changed = "courseid = :courseid AND usermodified $insql";
         $DB->set_field_select('local_aiforumassist_course', 'usermodified', 0, $changed, $params);
     }

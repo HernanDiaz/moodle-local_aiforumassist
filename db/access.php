@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Capabilities of AI Forum Assistant.
+ * Capabilities of AI Forum Pro.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz

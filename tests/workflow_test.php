@@ -128,7 +128,12 @@ final class workflow_test extends \advanced_testcase {
         $choice = 'feedback.php?id=' . $draft->id . '&amp;answer=teacher">I would rather a teacher answered</a></p>';
         $this->assertStringEndsWith($choice, $post->message);
         $this->assertStringContainsString('posted in the forum straight away', $ai->prompts[0]);
-        $actions = $DB->get_fieldset_select('local_aiforumassist_log', 'action', 'draftid = ? ORDER BY id', [$draft->id]);
+        $actions = $DB->get_fieldset_select(
+            'local_aicourseindex_log',
+            'action',
+            'component = ? AND itemid = ? ORDER BY id',
+            [audit::COMPONENT, $draft->id]
+        );
         $this->assertSame(['answer', 'autopost'], $actions);
         $sent = $messages->get_messages();
         $this->assertCount(1, $sent);
@@ -176,7 +181,7 @@ final class workflow_test extends \advanced_testcase {
         $generator->create_module('page', ['course' => $course->id]);
         $generator->create_module('page', ['course' => $unused->id]);
 
-        $tasks = \core\task\manager::get_adhoc_tasks('\\local_aiforumassist\\task\\reindex_course');
+        $tasks = \core\task\manager::get_adhoc_tasks('\\local_aicourseindex\\task\\reindex_course');
         $this->assertCount(1, $tasks);
         $this->assertEquals($course->id, reset($tasks)->get_custom_data()->courseid);
     }
@@ -215,7 +220,7 @@ final class workflow_test extends \advanced_testcase {
         $this->assertEquals($setup['teacher']->id, $draft->decidedby);
         $this->assertSame('discarded', $DB->get_field('local_aiforumassist_draft', 'status', ['id' => $other->id]));
         $teacher = $setup['teacher']->id;
-        $decisions = $DB->get_fieldset_select('local_aiforumassist_log', 'action', 'userid = ? ORDER BY id', [$teacher]);
+        $decisions = $DB->get_fieldset_select('local_aicourseindex_log', 'action', 'userid = ? ORDER BY id', [$teacher]);
         $this->assertSame(['publish', 'discard'], $decisions);
         $this->assertSame([], $this->queued_answers());
 
@@ -300,50 +305,4 @@ final class workflow_test extends \advanced_testcase {
         $this->assertSame([], $this->queued_answers());
     }
 
-    /**
-     * The text sent to the AI and its response leave the log after the site's retention time; the rest stays.
-     */
-    public function test_old_prompts_are_forgotten(): void {
-        global $DB;
-        $this->resetAfterTest();
-        $course = $this->getDataGenerator()->create_course();
-        $now = time();
-        $entry = fn(int $age): int => (int) $DB->insert_record('local_aiforumassist_log', (object) [
-            'courseid' => $course->id, 'draftid' => 0, 'userid' => 0, 'action' => 'answer', 'prompthash' => 'x',
-            'prompt' => 'What is dropout?', 'response' => '{"answer": "It switches off neurons."}', 'durationms' => 0,
-            'timecreated' => $now - $age,
-        ]);
-        $old = $entry(31 * DAYSECS);
-        $recent = $entry(29 * DAYSECS);
-
-        $this->assertSame(1, audit::forget_old($now));
-        $this->assertNull($DB->get_field('local_aiforumassist_log', 'prompt', ['id' => $old]));
-        $this->assertNull($DB->get_field('local_aiforumassist_log', 'response', ['id' => $old]));
-        $this->assertSame('answer', $DB->get_field('local_aiforumassist_log', 'action', ['id' => $old]));
-        $this->assertSame('What is dropout?', $DB->get_field('local_aiforumassist_log', 'prompt', ['id' => $recent]));
-        $this->assertSame(0, audit::forget_old($now));
-
-        // 0 keeps them.
-        set_config('logretention', 0, 'local_aiforumassist');
-        $this->assertSame(0, audit::forget_old($now + 60 * DAYSECS));
-        $this->assertSame('What is dropout?', $DB->get_field('local_aiforumassist_log', 'prompt', ['id' => $recent]));
-    }
-
-    /**
-     * Tiko is a user who cannot log in, with the fox picture; it is created again if someone deletes it.
-     */
-    public function test_tiko_user(): void {
-        global $DB;
-        $this->resetAfterTest();
-        $id = tiko::user_id();
-        $tiko = $DB->get_record('user', ['id' => $id], '*', MUST_EXIST);
-        $this->assertSame(tiko::USERNAME, $tiko->username);
-        $this->assertSame('nologin', $tiko->auth);
-        $this->assertSame('Tiko', $tiko->firstname);
-        $this->assertNotEmpty($tiko->picture);
-        $this->assertSame($id, tiko::user_id());
-
-        delete_user($tiko);
-        $this->assertNotEquals($id, tiko::user_id());
-    }
 }

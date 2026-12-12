@@ -27,9 +27,6 @@ class course_config {
     /** Longest waiting time a teacher can choose before the assistant answers: one week. */
     public const MAX_WAIT = WEEKSECS;
 
-    /** Longest teacher's notes, in characters: they go with every question to the AI. */
-    public const MAX_NOTES = 10000;
-
     /** Forum mode: the teacher reviews each answer before it is published. */
     public const MODE_DRAFT = 'draft';
 
@@ -40,8 +37,7 @@ class course_config {
     public const DEFAULTS = [
         'enabled' => 0, 'waitseconds' => 7200, 'review' => 1, 'helplevel' => 'guide', 'ainote' => 0,
         'reminders' => 0, 'reminderforumid' => 0, 'reminderday' => 1, 'reminderhour' => 8, 'reminderdays' => 7,
-        'remindermode' => 'draft', 'notes' => null, 'summary' => 0, 'lastsummary' => 0, 'lastreminder' => 0,
-        'indexedtime' => 0,
+        'remindermode' => 'draft', 'summary' => 0, 'lastsummary' => 0, 'lastreminder' => 0,
     ];
 
     /**
@@ -137,29 +133,6 @@ class course_config {
                 ]);
             }
         }
-    }
-
-    /**
-     * Add a question and the teacher's answer to the teacher's notes, so the assistant can answer it next time.
-     * The student's names are always removed: the notes go to the AI with every question.
-     *
-     * @param int $courseid The course.
-     * @param string $question The student's question (plain text).
-     * @param string $answer The teacher's answer (plain text).
-     * @param int $studentid Who asked.
-     * @return bool False when the notes would be too long.
-     */
-    public static function add_note(int $courseid, string $question, string $answer, int $studentid): bool {
-        [$names, $identifiers] = name_redactor::terms_for_users([$studentid]);
-        $clean = fn(string $text): string => trim(preg_replace('/\s+/u', ' ', name_redactor::redact($text, $names, $identifiers)));
-        $entry = 'Q: ' . $clean($question) . "\nA: " . $clean($answer);
-        $notes = trim((string) self::get($courseid)->notes);
-        $notes = $notes === '' ? $entry : $notes . "\n\n" . $entry;
-        if (\core_text::strlen($notes) > self::MAX_NOTES) {
-            return false;
-        }
-        self::save($courseid, ['notes' => $notes]);
-        return true;
     }
 
     /**

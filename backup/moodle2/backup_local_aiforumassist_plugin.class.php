@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Backup of AI Forum Assistant in a course.
+ * Backup of AI Forum Pro in a course.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -28,8 +28,8 @@ defined('MOODLE_INTERNAL') || die();
  * Backs up what the teacher configured in a course and the forums where the assistant answers, so the
  * assistant keeps working when the course is copied, imported or restored for a new year.
  *
- * Drafts and the audit log stay with the original course, and the index of the materials is rebuilt
- * after the restore.
+ * Drafts stay with the original course. The teacher's notes travel with AI Course Index, and the index of
+ * the materials is rebuilt after the restore.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -48,7 +48,7 @@ class backup_local_aiforumassist_plugin extends backup_local_plugin {
 
         $config = new backup_nested_element('aiforumassist_config', ['id'], [
             'enabled', 'waitseconds', 'review', 'helplevel', 'ainote', 'reminders', 'reminderforumid', 'reminderday',
-            'reminderhour', 'reminderdays', 'remindermode', 'notes', 'summary',
+            'reminderhour', 'reminderdays', 'remindermode', 'summary',
         ]);
         $forums = new backup_nested_element('aiforumassist_forums');
         $forum = new backup_nested_element('aiforumassist_forum', ['id'], ['forumid', 'mode']);

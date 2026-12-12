@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Callbacks of AI Forum Assistant.
+ * Callbacks of AI Forum Pro.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -23,7 +23,7 @@
  */
 
 /**
- * Add "AI Forum Assistant" to the course's navigation (the "More" menu) for its teachers.
+ * Add "AI Forum Pro" to the course's navigation (the "More" menu) for its teachers.
  *
  * @param navigation_node $navigation The course node.
  * @param stdClass $course The course.
@@ -46,13 +46,3 @@ function local_aiforumassist_extend_navigation_course(navigation_node $navigatio
     );
 }
 
-/**
- * Callback of the assistant's name and picture settings: apply them to its user.
- *
- * A function, not a method: the picture setting (admin_setting_configstoredfile) only calls functions.
- *
- * @param string $setting Full name of the setting that changed.
- */
-function local_aiforumassist_assistant_updated(string $setting = ''): void {
-    \local_aiforumassist\tiko::sync();
-}

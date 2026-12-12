@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Event observers of AI Forum Assistant.
+ * Event observers of AI Forum Pro.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -28,8 +28,4 @@ $observers = [
     // A student's question: a new discussion or a reply.
     ['eventname' => '\mod_forum\event\discussion_created', 'callback' => '\local_aiforumassist\observer::discussion_created'],
     ['eventname' => '\mod_forum\event\post_created', 'callback' => '\local_aiforumassist\observer::post_created'],
-    // The course materials changed: refresh the index.
-    ['eventname' => '\core\event\course_module_created', 'callback' => '\local_aiforumassist\observer::course_module_changed'],
-    ['eventname' => '\core\event\course_module_updated', 'callback' => '\local_aiforumassist\observer::course_module_changed'],
-    ['eventname' => '\core\event\course_module_deleted', 'callback' => '\local_aiforumassist\observer::course_module_changed'],
 ];

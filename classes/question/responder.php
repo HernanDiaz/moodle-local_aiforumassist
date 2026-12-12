@@ -16,17 +16,18 @@
 
 namespace local_aiforumassist\question;
 
-use local_aiforumassist\ai\client;
+use local_aicourseindex\ai\client;
 use local_aiforumassist\audit;
-use local_aiforumassist\content\course_facts;
-use local_aiforumassist\content\indexer;
-use local_aiforumassist\content\retriever;
+use local_aicourseindex\content\course_facts;
+use local_aicourseindex\content\indexer;
+use local_aicourseindex\content\retriever;
 use local_aiforumassist\course_config;
 use local_aiforumassist\feedback;
-use local_aiforumassist\name_redactor;
+use local_aicourseindex\name_redactor;
 use local_aiforumassist\notifier;
 use local_aiforumassist\publisher;
 use local_aiforumassist\tiko;
+use local_aicourseindex\notes;
 
 /**
  * Turns a student's forum question into an answer, or into a notice that the question needs the teacher
@@ -139,7 +140,7 @@ class responder {
             return self::NEEDS_TEACHER;
         }
 
-        if (!$config->indexedtime) {
+        if (!indexer::last_indexed((int) $course->id)) {
             indexer::index_course((int) $course->id);
         }
         [$promptthread, $query] = self::thread_for_prompt($earlier, $context);
@@ -199,7 +200,7 @@ class responder {
      */
     public static function preview(\stdClass $course, string $question, int $userid): \stdClass {
         $config = course_config::get((int) $course->id);
-        if (!$config->indexedtime) {
+        if (!indexer::last_indexed((int) $course->id)) {
             indexer::index_course((int) $course->id);
         }
         $question = trim($question);
@@ -272,7 +273,7 @@ class responder {
             (string) $config->helplevel,
             (string) get_config('local_aiforumassist', 'instruction'),
             $direct,
-            (string) $config->notes
+            notes::get((int) $course->id)
         );
         return [$prompt, $chunks, $facts, $language];
     }

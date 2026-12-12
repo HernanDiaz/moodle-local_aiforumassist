@@ -16,7 +16,7 @@
 
 namespace local_aiforumassist\question;
 
-use local_aiforumassist\content\retriever;
+use local_aicourseindex\content\retriever;
 use local_aiforumassist\course_config;
 use local_aiforumassist\tiko;
 

@@ -17,7 +17,7 @@
 namespace local_aiforumassist;
 
 /**
- * Decides in which courses AI Forum Assistant can be used: the site switch, plus the administrator's
+ * Decides in which courses AI Forum Pro can be used: the site switch, plus the administrator's
  * optional restriction to some categories (subcategories included) and/or courses by short name.
  *
  * @package    local_aiforumassist

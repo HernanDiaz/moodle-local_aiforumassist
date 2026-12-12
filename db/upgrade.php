@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Upgrade steps of AI Forum Assistant.
+ * Upgrade steps of AI Forum Pro.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -30,6 +30,7 @@
  */
 function xmldb_local_aiforumassist_upgrade($oldversion) {
     global $DB;
+    require_once(__DIR__ . '/upgradelib.php');
     $dbman = $DB->get_manager();
 
     if ($oldversion < 2026112800) {
@@ -107,6 +108,13 @@ function xmldb_local_aiforumassist_upgrade($oldversion) {
         // The reason "personal" becomes the neutral "for_teacher": a draft no longer says why.
         $DB->set_field('local_aiforumassist_draft', 'reason', 'for_teacher', ['reason' => 'personal']);
         upgrade_plugin_savepoint(true, 2026121203, 'local', 'aiforumassist');
+    }
+
+    if ($oldversion < 2026121300) {
+        // AI Forum Pro: the materials index, the teacher's notes, the AI log and the assistant move to AI Course
+        // Index, shared with the other AI course plugins.
+        local_aiforumassist_move_to_course_index();
+        upgrade_plugin_savepoint(true, 2026121300, 'local', 'aiforumassist');
     }
 
     return true;

@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Test data generator for AI Forum Assistant: a course with a forum, a teacher and students, questions,
+ * Test data generator for AI Forum Pro: a course with a forum, a teacher and students, questions,
  * and an AI provider replaced by a stub that records the prompts.
  *
  * @package    local_aiforumassist

@@ -56,7 +56,7 @@ final class students_test extends \advanced_testcase {
         $this->assertFalse(tiko::is_mentioned('Write to irene@tiko.example'));
         $this->assertFalse(tiko::is_mentioned('@tikos'));
 
-        set_config('assistantname', 'Señor Búho', 'local_aiforumassist');
+        set_config('assistantname', 'Señor Búho', 'local_aicourseindex');
         $this->assertTrue(tiko::is_mentioned('@señor búho, ayuda'));
         $this->assertTrue(tiko::is_mentioned('@SenorBuho ayuda'));
         $this->assertTrue(tiko::is_mentioned('@señor ayuda'));

@@ -58,7 +58,7 @@ $form = new \local_aiforumassist\form\course_settings($url, [
 $config = course_config::get($course->id);
 $active = course_config::active_forum_modes($course->id);
 $defaults = (array) $config;
-$defaults['notes'] = (string) $config->notes;
+$defaults['notes'] = \local_aicourseindex\notes::get($course->id);
 foreach (array_keys($forums) as $forumid) {
     $defaults['forum_' . $forumid] = $active[$forumid] ?? '';
 }
@@ -74,7 +74,6 @@ if ($data = $form->get_data()) {
         'waitseconds' => max(0, min(course_config::MAX_WAIT, (int) $data->waitseconds)),
         'helplevel' => $data->helplevel === 'explain' ? 'explain' : 'guide',
         'ainote' => $forcenote ? 1 : (int) $data->ainote,
-        'notes' => trim((string) $data->notes) === '' ? null : trim((string) $data->notes),
         'summary' => empty($data->summary) ? 0 : 1,
         'reminders' => (int) $data->reminders,
         'reminderforumid' => isset($forums[(int) $data->reminderforumid]) ? (int) $data->reminderforumid : 0,
@@ -91,11 +90,10 @@ if ($data = $form->get_data()) {
         }
     }
     course_config::set_active_forums($course->id, $selected);
+    \local_aicourseindex\notes::set($course->id, (string) $data->notes);
     if ($data->enabled && !$wasenabled) {
         // Index the materials in the background, so the first question is answered with them.
-        $task = new \local_aiforumassist\task\reindex_course();
-        $task->set_custom_data(['courseid' => (int) $course->id]);
-        \core\task\manager::queue_adhoc_task($task, true);
+        \local_aicourseindex\content\indexer::queue((int) $course->id);
     }
     redirect($panelurl, get_string('settings_saved', 'local_aiforumassist'), null, \core\output\notification::NOTIFY_SUCCESS);
 }

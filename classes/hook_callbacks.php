@@ -16,8 +16,10 @@
 
 namespace local_aiforumassist;
 
+use local_aicourseindex\name_redactor;
+
 /**
- * Hook callbacks of AI Forum Assistant.
+ * Hook callbacks of AI Forum Pro.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -85,6 +87,23 @@ class hook_callbacks {
             get_string('forum_notice_more', 'local_aiforumassist')
         );
         return s(get_string('forum_notice_short', 'local_aiforumassist', tiko::name())) . ' ' . $link;
+    }
+
+    /**
+     * Tell AI Course Index which courses need the index of their materials: those where the assistant answers
+     * questions.
+     *
+     * @param \local_aicourseindex\hook\courses_in_use $hook The hook.
+     */
+    public static function courses_in_use(\local_aicourseindex\hook\courses_in_use $hook): void {
+        global $DB;
+        $where = 'enabled = 1';
+        $params = [];
+        if ($hook->courseid !== null) {
+            $where .= ' AND courseid = :courseid';
+            $params['courseid'] = $hook->courseid;
+        }
+        $hook->add(...array_map('intval', $DB->get_fieldset_select('local_aiforumassist_course', 'courseid', $where, $params)));
     }
 
     /**

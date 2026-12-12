@@ -145,9 +145,9 @@ class course_settings extends \moodleform {
             $errors['waitseconds'] = get_string('settings_wait_range', 'local_aiforumassist', format_time($max));
         }
         $notes = \core_text::strlen((string) ($data['notes'] ?? ''));
-        if ($notes > \local_aiforumassist\course_config::MAX_NOTES) {
+        if ($notes > \local_aicourseindex\notes::MAX_LENGTH) {
             $errors['notes'] = get_string('settings_notes_toolong', 'local_aiforumassist', (object) [
-                'max' => \local_aiforumassist\course_config::MAX_NOTES, 'length' => $notes,
+                'max' => \local_aicourseindex\notes::MAX_LENGTH, 'length' => $notes,
             ]);
         }
         return $errors;

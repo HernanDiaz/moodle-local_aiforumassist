@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Restore of AI Forum Assistant in a course.
+ * Restore of AI Forum Pro in a course.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -87,8 +87,12 @@ class restore_local_aiforumassist_plugin extends restore_local_plugin {
             $values = array_intersect_key((array) $this->config, \local_aiforumassist\course_config::DEFAULTS);
             // A reminder forum that was not restored falls back to the announcements forum (0).
             $values['reminderforumid'] = $newforum((int) ($values['reminderforumid'] ?? 0));
-            $values = ['lastreminder' => 0, 'lastsummary' => 0, 'indexedtime' => 0] + $values;
+            $values = ['lastreminder' => 0, 'lastsummary' => 0] + $values;
             \local_aiforumassist\course_config::save($courseid, $values);
+            // Backups made before v0.6 have the teacher's notes here; later ones, in AI Course Index.
+            if (trim((string) ($this->config->notes ?? '')) !== '') {
+                \local_aicourseindex\notes::set($courseid, (string) $this->config->notes);
+            }
         }
 
         // Backups made before the mode of each forum existed take the course's review setting.
@@ -109,9 +113,7 @@ class restore_local_aiforumassist_plugin extends restore_local_plugin {
         }
 
         if (\local_aiforumassist\course_config::get($courseid)->enabled) {
-            $task = new \local_aiforumassist\task\reindex_course();
-            $task->set_custom_data(['courseid' => $courseid]);
-            \core\task\manager::queue_adhoc_task($task, true);
+            \local_aicourseindex\content\indexer::queue($courseid);
         }
     }
 }

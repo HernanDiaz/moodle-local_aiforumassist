@@ -89,6 +89,9 @@ jobs:
           sudo locale-gen en_AU.UTF-8
           echo "NVM_DIR=$HOME/.nvm" >> $GITHUB_ENV
 
+      - name: Add AI Course Index (required plugin)
+        run: moodle-plugin-ci add-plugin HernanDiaz/moodle-local_aicourseindex
+
       - name: Install Moodle + plugin
         run: moodle-plugin-ci install --plugin ./plugin --db-host=127.0.0.1
         env:

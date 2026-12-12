@@ -91,7 +91,7 @@ final class question_test extends \advanced_testcase {
         $this->resetAfterTest();
         $plugin = $this->getDataGenerator()->get_plugin_generator('local_aiforumassist');
         $setup = $plugin->create_course_with_forum();
-        set_config('redactnames', 1, 'local_aiforumassist');
+        set_config('redactnames', 1, 'local_aicourseindex');
         $message = '<p>I am Irene Soler. What is dropout for?</p>';
         $discussion = $plugin->create_question($setup['forum'], $setup['student'], 'Dropout', $message);
         $ai = $plugin->stub_ai([$plugin->ai_answer()]);
@@ -115,7 +115,8 @@ final class question_test extends \advanced_testcase {
         $this->assertStringContainsString('If they answer only part of the question, answer that part', $ai->prompts[0]);
         $this->assertStringContainsString('If the student tells of a personal difficulty', $ai->prompts[0]);
         $this->assertStringContainsString('"for_teacher": false', $ai->prompts[0]);
-        $this->assertSame(1, $DB->count_records('local_aiforumassist_log', ['draftid' => $draft->id]));
+        $calls = $DB->count_records('local_aicourseindex_log', ['component' => audit::COMPONENT, 'itemid' => $draft->id]);
+        $this->assertSame(1, $calls);
 
         // The teacher is told there is a draft to review.
         $this->assertSame([(int) $setup['teacher']->id], array_map(fn($m) => (int) $m->useridto, $messages->get_messages()));

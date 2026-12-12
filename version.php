@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin metadata for AI Forum Assistant.
+ * Plugin metadata for AI Forum Pro.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -25,7 +25,10 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_aiforumassist';
-$plugin->version   = 2026121204;
+$plugin->version   = 2026121300;
 $plugin->requires  = 2024100700; // Moodle 4.5: the AI subsystem.
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = 'v0.5.0-beta';
+$plugin->release   = 'v0.6.0-beta';
+$plugin->dependencies = [
+    'local_aicourseindex' => 2026121300,
+];

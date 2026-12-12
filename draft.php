@@ -80,7 +80,7 @@ if ($data = $form->get_data()) {
         $question = $post ? $post->subject . '. ' . html_to_text($post->message, 0, false) : $draft->subject;
         $answer = html_to_text($data->message['text'], 0, false);
         $name = \local_aiforumassist\tiko::name();
-        if (course_config::add_note($course->id, $question, $answer, (int) $draft->authorid)) {
+        if (\local_aicourseindex\notes::add_answer($course->id, $question, $answer, (int) $draft->authorid)) {
             $message .= ' ' . get_string('draft_addedtonotes', 'local_aiforumassist', $name);
         } else {
             $message .= ' ' . get_string('draft_notesfull', 'local_aiforumassist', $name);

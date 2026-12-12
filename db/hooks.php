@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Hook callbacks of AI Forum Assistant.
+ * Hook callbacks of AI Forum Pro.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -29,5 +29,10 @@ $callbacks = [
     [
         'hook' => \core\hook\output\before_http_headers::class,
         'callback' => [\local_aiforumassist\hook_callbacks::class, 'before_http_headers'],
+    ],
+    // AI Course Index keeps the materials index of the courses where the assistant answers questions.
+    [
+        'hook' => \local_aicourseindex\hook\courses_in_use::class,
+        'callback' => [\local_aiforumassist\hook_callbacks::class, 'courses_in_use'],
     ],
 ];

@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Scheduled tasks of AI Forum Assistant.
+ * Scheduled tasks of AI Forum Pro.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -44,25 +44,5 @@ $tasks = [
         'day'       => '*',
         'month'     => '*',
         'dayofweek' => '1',
-    ],
-    // Nightly removal of the old texts sent to the AI from the log.
-    [
-        'classname' => '\local_aiforumassist\task\clean_log',
-        'blocking'  => 0,
-        'minute'    => 'R',
-        'hour'      => '4',
-        'day'       => '*',
-        'month'     => '*',
-        'dayofweek' => '*',
-    ],
-    // Nightly refresh of the course material indexes.
-    [
-        'classname' => '\local_aiforumassist\task\refresh_indexes',
-        'blocking'  => 0,
-        'minute'    => 'R',
-        'hour'      => '3',
-        'day'       => '*',
-        'month'     => '*',
-        'dayofweek' => '*',
     ],
 ];

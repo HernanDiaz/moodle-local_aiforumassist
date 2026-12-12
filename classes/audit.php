@@ -16,18 +16,19 @@
 
 namespace local_aiforumassist;
 
-use local_aiforumassist\ai\result;
+use local_aicourseindex\ai\result;
 
 /**
- * Audit log (table local_aiforumassist_log): every AI call and every teacher decision.
+ * The forum's entries in the audit log of AI Course Index: every AI call and every teacher decision, linked to
+ * the draft they are about.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class audit {
-    /** @var int Default time the log keeps the text sent to the AI and its response: 30 days. */
-    public const DEFAULT_RETENTION = 30 * 86400;
+    /** Component of this plugin's entries in the log. */
+    public const COMPONENT = 'local_aiforumassist';
 
     /**
      * Record an AI call.
@@ -48,14 +49,7 @@ class audit {
         int $draftid = 0,
         int $userid = 0
     ): int {
-        global $DB;
-        return (int) $DB->insert_record('local_aiforumassist_log', (object) [
-            'courseid' => $courseid, 'draftid' => $draftid, 'userid' => $userid, 'action' => $action,
-            'provider' => $result->provider, 'model' => $result->model, 'prompthash' => hash('sha256', $prompt),
-            'prompt' => $prompt, 'response' => $result->success ? $result->text : null,
-            'tokensin' => $result->tokensin, 'tokensout' => $result->tokensout, 'durationms' => $result->durationms,
-            'error' => $result->error, 'timecreated' => time(),
-        ]);
+        return \local_aicourseindex\audit::ai_call(self::COMPONENT, $courseid, $action, $prompt, $result, $draftid, $userid);
     }
 
     /**
@@ -65,8 +59,7 @@ class audit {
      * @param int $draftid Draft.
      */
     public static function set_draft(int $logid, int $draftid): void {
-        global $DB;
-        $DB->set_field('local_aiforumassist_log', 'draftid', $draftid, ['id' => $logid]);
+        \local_aicourseindex\audit::set_item($logid, $draftid);
     }
 
     /**
@@ -77,38 +70,7 @@ class audit {
      * @param int $userid Teacher.
      */
     public static function decision(\stdClass $draft, string $action, int $userid): void {
-        global $DB;
-        $DB->insert_record('local_aiforumassist_log', (object) [
-            'courseid' => $draft->courseid, 'draftid' => $draft->id, 'userid' => $userid, 'action' => $action,
-            'durationms' => 0, 'timecreated' => time(),
-        ]);
-    }
-
-    /**
-     * Remove the text sent to the AI and the AI's response from log entries older than the site's retention time.
-     * The rest of each entry (course, action, draft, tokens, time) stays, for the daily limit and the history.
-     *
-     * @param int $now Current time.
-     * @return int Entries whose texts were removed.
-     */
-    public static function forget_old(int $now): int {
-        global $DB;
-        $keep = get_config('local_aiforumassist', 'logretention');
-        $keep = $keep === false ? self::DEFAULT_RETENTION : (int) $keep;
-        if ($keep <= 0) {
-            return 0;
-        }
-        $params = ['before' => $now - $keep];
-        $count = $DB->count_records_select(
-            'local_aiforumassist_log',
-            'timecreated < :before AND (prompt IS NOT NULL OR response IS NOT NULL)',
-            $params
-        );
-        if ($count) {
-            $DB->set_field_select('local_aiforumassist_log', 'prompt', null, 'timecreated < :before', $params);
-            $DB->set_field_select('local_aiforumassist_log', 'response', null, 'timecreated < :before', $params);
-        }
-        return $count;
+        \local_aicourseindex\audit::record(self::COMPONENT, (int) $draft->courseid, $action, (int) $draft->id, $userid);
     }
 
     /**
@@ -119,11 +81,15 @@ class audit {
      * @return int
      */
     public static function answer_calls_since(int $courseid, int $since): int {
-        global $DB;
-        return $DB->count_records_select(
-            'local_aiforumassist_log',
-            "courseid = :courseid AND action = 'answer' AND timecreated >= :since",
-            ['courseid' => $courseid, 'since' => $since]
-        );
+        return \local_aicourseindex\audit::count_since(self::COMPONENT, $courseid, 'answer', $since);
+    }
+
+    /**
+     * Remove the texts sent to the AI about some drafts (they quote the student's question), keeping the entries.
+     *
+     * @param int[] $draftids Drafts.
+     */
+    public static function forget_drafts(array $draftids): void {
+        \local_aicourseindex\audit::forget_items(self::COMPONENT, $draftids);
     }
 }

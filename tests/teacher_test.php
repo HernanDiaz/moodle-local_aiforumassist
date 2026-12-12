@@ -16,11 +16,11 @@
 
 namespace local_aiforumassist;
 
-use local_aiforumassist\content\indexer;
+use local_aicourseindex\notes;
 use local_aiforumassist\question\responder;
 
 /**
- * Tests for the teacher's tools: the review mode of each forum, the index report, the notes for the assistant,
+ * Tests for the teacher's tools: the review mode of each forum, the notes for the assistant,
  * trying the assistant, and the weekly summary.
  *
  * @package    local_aiforumassist
@@ -28,7 +28,6 @@ use local_aiforumassist\question\responder;
  * @copyright  2026 Hernán Díaz
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_aiforumassist\course_config
- * @covers     \local_aiforumassist\content\indexer
  * @covers     \local_aiforumassist\question\responder
  * @covers     \local_aiforumassist\question\prompt
  * @covers     \local_aiforumassist\summary
@@ -66,56 +65,6 @@ final class teacher_test extends \advanced_testcase {
     }
 
     /**
-     * The index report says what was read of each activity and file, and why not; problems come first.
-     */
-    public function test_index_report(): void {
-        $this->resetAfterTest();
-        $this->setAdminUser();
-        $generator = $this->getDataGenerator();
-        $course = $generator->create_course();
-        $generator->create_module('page', [
-            'course' => $course->id, 'name' => 'Notes', 'content' => '<p>Gradient descent follows the slope.</p>',
-        ]);
-        $generator->create_module('page', ['course' => $course->id, 'name' => 'Draft', 'visible' => 0]);
-        $generator->create_module('url', ['course' => $course->id, 'name' => 'Paper', 'externalurl' => 'https://example.com/']);
-        $folder = $generator->create_module('folder', ['course' => $course->id, 'name' => 'Files']);
-        $record = [
-            'contextid' => \context_module::instance($folder->cmid)->id, 'component' => 'mod_folder',
-            'filearea' => 'content', 'itemid' => 0, 'filepath' => '/',
-        ];
-        $files = get_file_storage();
-        $files->create_file_from_string($record + ['filename' => 'summary.txt'], 'Backpropagation computes the gradients.');
-        $files->create_file_from_string($record + ['filename' => 'lecture.mp4'], 'Not really a video.');
-        $files->create_file_from_string($record + ['filename' => 'grades.xlsx'], 'Not really a spreadsheet.');
-        $files->create_file_from_string($record + ['filename' => 'blank.txt'], '   ');
-        $files->create_file_from_string($record + ['filename' => 'broken.pdf'], 'Not really a PDF.');
-
-        $stats = indexer::index_course((int) $course->id);
-
-        $rows = indexer::report((int) $course->id);
-        $report = [];
-        foreach ($rows as $row) {
-            $report[preg_replace('/^.* · /u', '', $row->title)] = $row->status;
-        }
-        $this->assertSame('ok', $report['Notes']);
-        $this->assertSame('hidden', $report['Draft']);
-        $this->assertSame('link', $report['Paper']);
-        $this->assertSame('ok', $report['Files']);
-        $this->assertSame('ok', $report['summary.txt']);
-        $this->assertSame('media', $report['lecture.mp4']);
-        $this->assertSame('unsupported', $report['grades.xlsx']);
-        $this->assertSame('empty', $report['blank.txt']);
-        $this->assertSame('error', $report['broken.pdf']);
-        $this->assertSame('error', $rows[0]->status);
-        $this->assertGreaterThan(0, end($rows)->fragments);
-        $this->assertCount(4, $stats['skipped']);
-
-        // The next indexing replaces the report.
-        indexer::index_course((int) $course->id);
-        $this->assertCount(count($rows), indexer::report((int) $course->id));
-    }
-
-    /**
      * The teacher's notes go to the AI with each question, and a teacher's answer to a question the assistant could
      * not answer can be added to them, without the student's name, while they fit.
      */
@@ -125,7 +74,7 @@ final class teacher_test extends \advanced_testcase {
         $setup = $plugin->create_course_with_forum();
         $courseid = (int) $setup['course']->id;
         $studentid = (int) $setup['student']->id;
-        course_config::save($courseid, ['notes' => 'Office hours: Tuesdays at 10.']);
+        notes::set($courseid, 'Office hours: Tuesdays at 10.');
         $ai = $plugin->stub_ai([$plugin->ai_answer(['answerable' => false, 'answer' => '', 'sources' => []])]);
         $this->redirectMessages();
         $question = $plugin->create_question($setup['forum'], $setup['student'], 'Exam', '<p>Is the exam open book?</p>');
@@ -133,7 +82,7 @@ final class teacher_test extends \advanced_testcase {
         $this->assertStringContainsString("=== TEACHER'S NOTES", $ai->prompts[0]);
         $this->assertStringContainsString('Office hours: Tuesdays at 10.', $ai->prompts[0]);
 
-        $this->assertTrue(course_config::add_note(
+        $this->assertTrue(notes::add_answer(
             $courseid,
             "Exam. Hi, I am Irene Soler.\nIs the exam open book?",
             'Yes, Irene, you can bring your notes.',
@@ -142,11 +91,11 @@ final class teacher_test extends \advanced_testcase {
         $this->assertSame(
             "Office hours: Tuesdays at 10.\n\nQ: Exam. Hi, I am [STUDENT]. Is the exam open book?\n"
                 . 'A: Yes, [STUDENT], you can bring your notes.',
-            course_config::get($courseid)->notes
+            notes::get($courseid)
         );
 
-        course_config::save($courseid, ['notes' => str_repeat('x', course_config::MAX_NOTES - 10)]);
-        $this->assertFalse(course_config::add_note($courseid, 'A question', 'A long enough answer', $studentid));
+        notes::set($courseid, str_repeat('x', notes::MAX_LENGTH - 10));
+        $this->assertFalse(notes::add_answer($courseid, 'A question', 'A long enough answer', $studentid));
     }
 
     /**
@@ -180,7 +129,7 @@ final class teacher_test extends \advanced_testcase {
         $this->assertSame('401: Incorrect API key provided', $failed->error);
 
         $this->assertEquals(0, $DB->count_records('local_aiforumassist_draft'));
-        $this->assertEquals(3, $DB->count_records('local_aiforumassist_log', ['action' => 'preview', 'userid' => $teacherid]));
+        $this->assertEquals(3, $DB->count_records('local_aicourseindex_log', ['action' => 'preview', 'userid' => $teacherid]));
         $this->assertEquals(0, audit::answer_calls_since((int) $setup['course']->id, 0));
     }
 

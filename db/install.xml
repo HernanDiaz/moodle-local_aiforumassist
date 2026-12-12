@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/aiforumassist/db" VERSION="2026121100" COMMENT="DB schema for local_aiforumassist (AI Forum Assistant).">
+<XMLDB PATH="local/aiforumassist/db" VERSION="2026121300" COMMENT="DB schema for local_aiforumassist (AI Forum Pro).">
   <TABLES>
 
     <TABLE NAME="local_aiforumassist_course" COMMENT="Per-course configuration set by the teacher.">
@@ -17,11 +17,9 @@
         <FIELD NAME="reminderhour" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="8" SEQUENCE="false" COMMENT="Hour of the reminder, 0-23, in the site's time zone."/>
         <FIELD NAME="reminderdays" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="7" SEQUENCE="false" COMMENT="How many days ahead the reminder looks."/>
         <FIELD NAME="remindermode" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft = the teacher approves it; auto = posted by Tiko."/>
-        <FIELD NAME="notes" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The teacher's notes for the assistant: what students ask that is not in the materials."/>
         <FIELD NAME="summary" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = a weekly summary instead of a notification for each answer the assistant posts."/>
         <FIELD NAME="lastsummary" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When the last weekly summary was sent."/>
         <FIELD NAME="lastreminder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When the last weekly reminder was prepared."/>
-        <FIELD NAME="indexedtime" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When the course materials were last indexed; 0 = never."/>
         <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="FK to {user}.id of the teacher who last changed the settings."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -82,66 +80,6 @@
       <INDEXES>
         <INDEX NAME="course_status" UNIQUE="false" FIELDS="courseid, status"/>
         <INDEX NAME="postid" UNIQUE="false" FIELDS="postid"/>
-      </INDEXES>
-    </TABLE>
-
-    <TABLE NAME="local_aiforumassist_chunk" COMMENT="Index of a course's materials: text fragments used to answer questions. No personal data.">
-      <FIELDS>
-        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
-        <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="FK to {course}.id."/>
-        <FIELD NAME="cmid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="FK to {course_modules}.id; 0 for the course summary and section summaries."/>
-        <FIELD NAME="title" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Where the fragment comes from: activity name, chapter, file."/>
-        <FIELD NAME="chunkno" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Position of the fragment within its source."/>
-        <FIELD NAME="content" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Plain text of the fragment (about 300 words)."/>
-        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
-      </FIELDS>
-      <KEYS>
-        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-        <KEY NAME="courseid_fk" TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
-      </KEYS>
-    </TABLE>
-
-    <TABLE NAME="local_aiforumassist_source" COMMENT="What the last indexing could read of each activity and file of a course, for the teacher. No personal data.">
-      <FIELDS>
-        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
-        <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="FK to {course}.id."/>
-        <FIELD NAME="cmid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="FK to {course_modules}.id."/>
-        <FIELD NAME="title" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Section and activity name, and file name for files."/>
-        <FIELD NAME="status" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false" COMMENT="ok | empty | scanned | media | unsupported | error | link | hidden"/>
-        <FIELD NAME="fragments" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Fragments indexed from it."/>
-        <FIELD NAME="timeindexed" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
-      </FIELDS>
-      <KEYS>
-        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-        <KEY NAME="courseid_fk" TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
-      </KEYS>
-    </TABLE>
-
-    <TABLE NAME="local_aiforumassist_log" COMMENT="Audit log of every AI call and every teacher decision.">
-      <FIELDS>
-        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
-        <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="FK to {course}.id."/>
-        <FIELD NAME="draftid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="FK to {local_aiforumassist_draft}.id, when there is one."/>
-        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="FK to {user}.id of the teacher who decided; 0 for calls made by the assistant in the background."/>
-        <FIELD NAME="action" TYPE="char" LENGTH="32" NOTNULL="true" SEQUENCE="false" COMMENT="answer | preview | reminder | publish | discard | autopost"/>
-        <FIELD NAME="provider" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="AI provider that handled the call."/>
-        <FIELD NAME="model" TYPE="char" LENGTH="128" NOTNULL="false" SEQUENCE="false" COMMENT="Model, when it can be known."/>
-        <FIELD NAME="prompthash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="SHA-256 of the prompt."/>
-        <FIELD NAME="prompt" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Prompt sent to the AI (student names already replaced)."/>
-        <FIELD NAME="response" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Raw AI response."/>
-        <FIELD NAME="tokensin" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
-        <FIELD NAME="tokensout" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
-        <FIELD NAME="durationms" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
-        <FIELD NAME="error" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Error message when the call failed."/>
-        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
-      </FIELDS>
-      <KEYS>
-        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-        <KEY NAME="courseid_fk" TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
-        <KEY NAME="userid_fk" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
-      </KEYS>
-      <INDEXES>
-        <INDEX NAME="course_action_time" UNIQUE="false" FIELDS="courseid, action, timecreated"/>
       </INDEXES>
     </TABLE>
 

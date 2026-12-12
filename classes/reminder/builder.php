@@ -16,9 +16,9 @@
 
 namespace local_aiforumassist\reminder;
 
-use local_aiforumassist\ai\client;
+use local_aicourseindex\ai\client;
 use local_aiforumassist\audit;
-use local_aiforumassist\content\dates;
+use local_aicourseindex\content\dates;
 use local_aiforumassist\tiko;
 
 /**

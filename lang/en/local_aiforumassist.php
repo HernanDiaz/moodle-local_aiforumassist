@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * English strings for AI Forum Assistant.
+ * English strings for AI Forum Pro.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -30,8 +30,8 @@ $string['about_how'] = 'In those forums, {$a} reads the posts and prepares answe
 $string['about_mistakes'] = 'What {$a} writes can contain mistakes. Your teachers see all of it, and they have the last word.';
 $string['about_noforums'] = '{$a}, the AI assistant, does not answer questions in this course at the moment.';
 $string['about_title'] = 'About {$a}, the AI assistant';
-$string['aiforumassist:manage'] = 'Configure AI Forum Assistant in a course and review what it prepares';
-$string['aiforumassist:teachingstaff'] = 'Count as teaching staff for AI Forum Assistant: it does not answer their posts, and it leaves the discussions they reply to for them';
+$string['aiforumassist:manage'] = 'Configure AI Forum Pro in a course and review what it prepares';
+$string['aiforumassist:teachingstaff'] = 'Count as teaching staff for AI Forum Pro: it does not answer their posts, and it leaves the discussions they reply to for them';
 $string['ainote'] = 'Prepared with the help of AI.';
 $string['answer_sources'] = 'More in:';
 $string['draft_addedtonotes'] = 'Your answer was added to the notes for {$a}.';
@@ -77,10 +77,10 @@ $string['kind_answer'] = 'Drafted answer';
 $string['kind_escalated'] = 'Asked for a teacher';
 $string['kind_question'] = 'Question for you';
 $string['kind_reminder'] = 'Weekly reminder';
-$string['messageprovider:pending'] = 'Drafts and questions waiting for you in AI Forum Assistant';
+$string['messageprovider:pending'] = 'Drafts and questions waiting for you in AI Forum Pro';
 $string['messageprovider:posted'] = 'Answers the AI assistant posted in the forums by itself';
 $string['messageprovider:summary'] = 'Weekly summary of the AI assistant\'s work in your courses';
-$string['notavailable'] = 'AI Forum Assistant is not available in this course. Ask the site administrator.';
+$string['notavailable'] = 'AI Forum Pro is not available in this course. Ask the site administrator.';
 $string['notify_answer_body'] = 'A student asked a question in {$a->course} and the AI drafted an answer. Review it before publishing.';
 $string['notify_answer_subject'] = '{$a->name} drafted an answer in {$a->course}';
 $string['notify_autoposted_body'] = 'A student asked a question in {$a->course} and {$a->name} answered it in the forum. You can read it there, and edit or delete it like any post.';
@@ -93,7 +93,7 @@ $string['notify_question_body'] = 'A student asked a question in {$a->course} th
 $string['notify_question_subject'] = 'A question for you in {$a->course}';
 $string['notify_reminder_body'] = 'The weekly reminder of {$a->course} is waiting for your approval.';
 $string['notify_reminder_subject'] = 'The weekly reminder of {$a->course} is ready';
-$string['panel'] = 'AI Forum Assistant panel';
+$string['panel'] = 'AI Forum Pro panel';
 $string['panel_empty'] = 'Nothing here.';
 $string['panel_from'] = 'Student';
 $string['panel_index'] = 'Course materials indexed: {$a->fragments} fragments ({$a->time}).';
@@ -111,7 +111,7 @@ $string['panel_state_off'] = 'The assistant does not answer questions in this co
 $string['panel_state_on'] = 'The assistant drafts answers in {$a} forum(s) of this course.';
 $string['panel_what'] = 'What';
 $string['panel_when'] = 'When';
-$string['pluginname'] = 'AI Forum Assistant';
+$string['pluginname'] = 'AI Forum Pro';
 $string['preview_addnotes'] = 'Add what is missing to the notes for {$a}.';
 $string['preview_duplicate'] = 'In the forum, it would first point the student to an earlier discussion with the same question: {$a}.';
 $string['preview_fragments'] = 'Excerpts of the materials it read ({$a})';
@@ -137,12 +137,6 @@ $string['privacy:metadata:draft:feedback'] = 'Whether the student who asked foun
 $string['privacy:metadata:draft:message'] = 'The drafted answer.';
 $string['privacy:metadata:draft:timecreated'] = 'When the draft was made.';
 $string['privacy:metadata:draft:timefeedback'] = 'When the student said so.';
-$string['privacy:metadata:log'] = 'Audit log of the assistant\'s AI calls and of teachers\' decisions.';
-$string['privacy:metadata:log:action'] = 'What happened (publish, discard...).';
-$string['privacy:metadata:log:prompt'] = 'The text sent to the AI, which quotes the student\'s question (with names replaced when the site setting is on) or the question a teacher tried. It is removed after the time the site sets (30 days by default).';
-$string['privacy:metadata:log:response'] = 'The AI\'s response, removed with the text sent.';
-$string['privacy:metadata:log:timecreated'] = 'When it happened.';
-$string['privacy:metadata:log:userid'] = 'The teacher who decided, or who tried the assistant.';
 $string['privacy:metadata:preference:noticeseen'] = 'The courses whose full notice about the AI assistant the user has already seen; there, a shorter notice is shown.';
 $string['reason_ai_error'] = 'The AI provider did not answer.';
 $string['reason_daily_limit'] = 'The daily limit of AI calls was reached.';
@@ -161,27 +155,19 @@ $string['setting_allowedcategories'] = 'Categories';
 $string['setting_allowedcategories_desc'] = 'Courses in these categories (and their subcategories) can use it.';
 $string['setting_allowedcourses'] = 'Courses';
 $string['setting_allowedcourses_desc'] = 'Short names of courses that can use it, one per line or separated by commas.';
-$string['setting_assistant_heading'] = 'The assistant';
-$string['setting_assistant_heading_desc'] = 'The name and picture of the user that posts the automatic answers and reminders. Its last name is always "(AI assistant)", and its posts always say that it is an AI.';
-$string['setting_assistantname'] = 'Name';
-$string['setting_assistantname_desc'] = 'Shown as its first name in the forums, and used in its notes and notifications. Empty = Tiko.';
-$string['setting_assistantpicture'] = 'Picture';
-$string['setting_assistantpicture_desc'] = 'Its profile picture: a square PNG, JPG or GIF image. Empty = Tiko the fox.';
 $string['setting_availability_heading'] = 'Where it is available';
-$string['setting_availability_heading_desc'] = 'Limit AI Forum Assistant to some categories and/or courses. Leave both empty to make it available everywhere.';
+$string['setting_availability_heading_desc'] = 'Limit AI Forum Pro to some categories and/or courses. Leave both empty to make it available everywhere.';
 $string['setting_dailylimit'] = 'AI calls per course and day';
 $string['setting_dailylimit_desc'] = 'Most questions drafted per course in 24 hours, to keep costs under control. Beyond it, questions go to the teacher without a draft. 0 = no limit.';
-$string['setting_enabled'] = 'Enable AI Forum Assistant';
+$string['setting_enabled'] = 'Enable AI Forum Pro';
 $string['setting_enabled_desc'] = 'Site-wide switch. When off, no course drafts answers or reminders.';
 $string['setting_forcenote'] = 'Always mark replies prepared with AI';
 $string['setting_forcenote_desc'] = 'Adds "Prepared with the help of AI" to every reply a teacher publishes from a draft, and teachers cannot turn it off. Use it if your institution asks staff to declare the use of AI.';
 $string['setting_instruction'] = 'Institution-wide instruction';
 $string['setting_instruction_desc'] = 'Optional text added to every request, e.g. a tone or a policy all answers must follow.';
-$string['setting_logretention'] = 'Keep the text sent to the AI';
-$string['setting_logretention_desc'] = 'How long the log keeps the text sent to the AI (students\' posts, with names replaced when that setting is on) and the AI\'s response. After that they are removed; the date and what happened stay. 0 = keep them.';
-$string['setting_redactnames'] = 'Keep students\' names away from the AI';
-$string['setting_redactnames_desc'] = 'Before a forum discussion is sent to the AI provider, students\' names, email addresses, usernames and ID numbers are replaced with [STUDENT].';
 $string['setting_responsibility'] = 'The AI can be wrong, and this plugin is provided as is, without any warranty (GNU GPL v3 or later). It runs on this site and sends students\' posts to the AI provider configured here; the plugin\'s author receives no data. Your institution is responsible for that data: choose a provider whose terms suit you, tell students (the forum notice helps) and mention it in your privacy policy. It is not meant to grade or assess students, and it is not a channel for personal or urgent matters.';
+$string['setting_shared_heading'] = 'The assistant, students\' names and the log';
+$string['setting_shared_heading_desc'] = 'The assistant\'s name and picture, removing students\' names before anything is sent to the AI, and how long the log keeps the texts sent to the AI are set in <a href="{$a}">AI Course Index</a>, the base AI Forum Pro shares with the other AI course plugins.';
 $string['settings_ainote'] = 'Add "Prepared with the help of AI"';
 $string['settings_ainote_help'] = 'Adds that line to the replies you publish from a draft. Not required when you review the reply yourself, but some institutions ask for it.';
 $string['settings_answers'] = 'Answers to questions';
@@ -217,20 +203,10 @@ $string['settings_summary'] = 'Notifications';
 $string['settings_summary_each'] = 'One for each answer it posts';
 $string['settings_summary_help'] = 'How you hear about the answers {$a} posts by itself: a notification for each one, or a summary every Monday with what it answered, what students said of it, what is waiting for you and what students asked about most. Questions waiting for you and students asking for a teacher are always notified at once.';
 $string['settings_summary_weekly'] = 'A weekly summary';
-$string['settings_title'] = 'AI Forum Assistant settings';
+$string['settings_title'] = 'AI Forum Pro settings';
 $string['settings_wait'] = 'Wait before answering';
 $string['settings_wait_help'] = 'Time to wait after a question, so you or a classmate can answer first. If someone from the teaching staff replies in the meantime, the assistant does nothing. 0 = straight away. The answer is prepared the next time Moodle runs its background tasks, so it can take a little longer than this.';
 $string['settings_wait_range'] = 'Choose a time between 0 and {$a}.';
-$string['source_empty'] = 'No text found';
-$string['source_error'] = 'It could not be read';
-$string['source_hidden'] = 'Hidden from students: not used';
-$string['source_link'] = 'A link: it reads the name and description, not the page it points to';
-$string['source_media'] = 'Video, audio or image: it cannot watch or listen to it';
-$string['source_ok'] = 'Read';
-$string['source_ok_fragments'] = 'Read ({$a} fragment(s))';
-$string['source_scanned'] = 'PDF without text (scanned?): it cannot read it';
-$string['source_summary'] = 'What {$a->name} can read: {$a->total} activities and files; {$a->problems} it cannot read, and {$a->links} link(s) whose page it does not open';
-$string['source_unsupported'] = 'A file type it cannot read';
 $string['status_autoposted'] = 'Posted by {$a}';
 $string['status_discarded'] = 'Discarded';
 $string['status_pending'] = 'Waiting';
@@ -245,11 +221,7 @@ $string['summary_posted'] = '{$a->name} answered {$a->count} question(s) in the 
 $string['summary_subject'] = '{$a->name}\'s week in {$a->course}';
 $string['summary_waiting'] = 'Waiting for you now: {$a}.';
 $string['summary_words'] = 'Words that came up most in the questions:';
-$string['task_clean_log'] = 'Remove old texts sent to the AI from the log';
-$string['task_refresh_indexes'] = 'Refresh the indexes of the course materials';
 $string['task_send_reminders'] = 'Prepare the weekly reminders';
 $string['task_send_summaries'] = 'Send the weekly summaries to teachers';
-$string['tiko_description'] = '<p>I am {$a}, an AI assistant. I answer questions and post reminders in some course forums. What I write can contain mistakes, and your teacher sees all of it.</p>';
-$string['tiko_lastname'] = '(AI assistant)';
 $string['tikonote_answer'] = 'I am {$a}, an AI assistant. This answer was written automatically and may contain mistakes; your teacher can see it.';
 $string['tikonote_reminder'] = 'I am {$a}, an AI assistant. The dates come from the course calendar.';

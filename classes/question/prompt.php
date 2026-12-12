@@ -56,7 +56,7 @@ class prompt {
             ? 'You may explain concepts in detail, with examples, as long as the materials support the explanation.'
             : 'Keep explanations short and point the student to the exact part of the materials where the answer is, '
                 . 'so they read it themselves.';
-        $placeholder = \local_aiforumassist\name_redactor::PLACEHOLDER;
+        $placeholder = \local_aicourseindex\name_redactor::PLACEHOLDER;
 
         $who = $direct
             ? "Write the reply. It is posted in the forum straight away under your name, with a note below it saying\n"
@@ -95,7 +95,7 @@ class prompt {
         }
 
         $out .= "\n=== COURSE FACTS ===\n" . $facts . "\n";
-        $notes = trim(\core_text::substr($notes, 0, course_config::MAX_NOTES));
+        $notes = trim(\core_text::substr($notes, 0, \local_aicourseindex\notes::MAX_LENGTH));
         if ($notes !== '') {
             $out .= "\n=== TEACHER'S NOTES (what the teacher told you that is not in the materials) ===\n" . $notes . "\n";
         }

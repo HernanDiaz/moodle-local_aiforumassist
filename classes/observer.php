@@ -17,7 +17,7 @@
 namespace local_aiforumassist;
 
 /**
- * Event observers: queue a question for later, or refresh a course's index when its materials change.
+ * Event observers: queue a question for later. AI Course Index refreshes the index when the materials change.
  *
  * Nothing slow happens here: the AI call runs in a background task, after the course's waiting time.
  *
@@ -50,20 +50,6 @@ class observer {
         if ($discussion) {
             self::queue((int) $event->objectid, $discussion);
         }
-    }
-
-    /**
-     * An activity was added, changed or deleted: refresh the course's index in the background.
-     *
-     * @param \core\event\base $event course_module_created, course_module_updated or course_module_deleted.
-     */
-    public static function course_module_changed(\core\event\base $event): void {
-        if (!$event->courseid || !course_config::get((int) $event->courseid)->enabled) {
-            return;
-        }
-        $task = new task\reindex_course();
-        $task->set_custom_data(['courseid' => (int) $event->courseid]);
-        \core\task\manager::queue_adhoc_task($task, true);
     }
 
     /**

@@ -20,7 +20,7 @@ use local_aiforumassist\question\responder;
 
 /**
  * Tests for the assistant around the forums: its name and picture, the notice students see, who counts as
- * teaching staff, uninstalling, and course backup and restore.
+ * teaching staff, and course backup and restore.
  *
  * @package    local_aiforumassist
  * @category   test
@@ -39,7 +39,7 @@ final class assistant_test extends \advanced_testcase {
      */
     public function test_name_and_picture(): void {
         global $CFG, $DB;
-        require_once($CFG->dirroot . '/local/aiforumassist/lib.php');
+        require_once($CFG->dirroot . '/local/aicourseindex/lib.php');
         $this->resetAfterTest();
         $plugin = $this->getDataGenerator()->get_plugin_generator('local_aiforumassist');
         $setup = $plugin->create_course_with_forum(['review' => 0]);
@@ -47,14 +47,14 @@ final class assistant_test extends \advanced_testcase {
         $fox = $this->picture_hash($id);
         $this->assertNotSame('', $fox);
 
-        set_config('assistantname', ' <b>Nova</b> ', 'local_aiforumassist');
+        set_config('assistantname', ' <b>Nova</b> ', 'local_aicourseindex');
         $files = get_file_storage();
         $area = [
-            'contextid' => \context_system::instance()->id, 'component' => 'local_aiforumassist',
-            'filearea' => tiko::PICTURE_AREA, 'itemid' => 0,
+            'contextid' => \context_system::instance()->id, 'component' => 'local_aicourseindex',
+            'filearea' => \local_aicourseindex\assistant::PICTURE_AREA, 'itemid' => 0,
         ];
         $files->create_file_from_string($area + ['filepath' => '/', 'filename' => 'nova.png'], $this->png());
-        local_aiforumassist_assistant_updated('s_local_aiforumassist_assistantname');
+        local_aicourseindex_assistant_updated('s_local_aicourseindex_assistantname');
 
         $user = $DB->get_record('user', ['id' => $id], '*', MUST_EXIST);
         $this->assertSame('Nova', tiko::name());
@@ -74,9 +74,9 @@ final class assistant_test extends \advanced_testcase {
         $this->assertStringContainsString('You are Nova, ', $ai->prompts[0]);
         $this->assertSame('Nova answered a question in Deep Learning', $messages->get_messages()[0]->subject);
 
-        set_config('assistantname', '', 'local_aiforumassist');
+        set_config('assistantname', '', 'local_aicourseindex');
         $files->delete_area_files($area['contextid'], $area['component'], $area['filearea'], 0);
-        local_aiforumassist_assistant_updated();
+        local_aicourseindex_assistant_updated();
         $this->assertSame('Tiko', $DB->get_field('user', 'firstname', ['id' => $id]));
         $this->assertSame($fox, $this->picture_hash($id));
     }
@@ -115,7 +115,7 @@ final class assistant_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $setup = $generator->get_plugin_generator('local_aiforumassist')->create_course_with_forum();
         $other = $generator->create_module('forum', ['course' => $setup['course']->id]);
-        set_config('redactnames', 1, 'local_aiforumassist');
+        set_config('redactnames', 1, 'local_aicourseindex');
 
         $this->setUser($setup['student']);
         $this->assertSame([], $this->notices($other));
@@ -133,7 +133,7 @@ final class assistant_test extends \advanced_testcase {
         $this->assertStringStartsWith('Tiko (AI assistant) answers questions in this forum. <a href=', $short[0]);
         $this->assertStringContainsString('/local/aiforumassist/about.php?courseid=' . $setup['course']->id, $short[0]);
         $this->assertStringNotContainsString("names are removed", hook_callbacks::short_notice((int) $setup['course']->id));
-        set_config('redactnames', 0, 'local_aiforumassist');
+        set_config('redactnames', 0, 'local_aicourseindex');
         $this->assertStringNotContainsString('names are removed', hook_callbacks::full_notice());
 
         // Another student still gets the full notice first.
@@ -205,20 +205,6 @@ final class assistant_test extends \advanced_testcase {
     }
 
     /**
-     * Uninstalling the plugin deletes the assistant's user.
-     */
-    public function test_uninstall_deletes_the_assistant(): void {
-        global $CFG, $DB;
-        require_once($CFG->dirroot . '/local/aiforumassist/db/uninstall.php');
-        $this->resetAfterTest();
-        $id = tiko::user_id();
-
-        $this->assertTrue(xmldb_local_aiforumassist_uninstall());
-        $this->assertEquals(1, $DB->get_field('user', 'deleted', ['id' => $id]));
-        $this->assertTrue(xmldb_local_aiforumassist_uninstall());
-    }
-
-    /**
      * A copy of a course keeps the assistant's settings, notes and active forums with their modes, with the new forum
      * ids; what belongs to the original (last reminder and summary, index time) starts again, and the copy's
      * materials are queued for indexing.
@@ -230,13 +216,15 @@ final class assistant_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $setup = $generator->get_plugin_generator('local_aiforumassist')->create_course_with_forum([
             'review' => 0, 'waitseconds' => 60, 'helplevel' => 'explain', 'reminders' => 1, 'remindermode' => 'auto',
-            'notes' => 'Office hours: Tuesdays.', 'summary' => 1, 'lastsummary' => 789,
+            'summary' => 1, 'lastsummary' => 789,
         ]);
         $course = $setup['course'];
         $news = $generator->create_module('forum', ['course' => $course->id, 'name' => 'News']);
         $social = $generator->create_module('forum', ['course' => $course->id, 'name' => 'Social']);
         $generator->create_module('forum', ['course' => $course->id, 'name' => 'Off']);
-        course_config::save((int) $course->id, ['reminderforumid' => $news->id, 'lastreminder' => 123, 'indexedtime' => 456]);
+        course_config::save((int) $course->id, ['reminderforumid' => $news->id, 'lastreminder' => 123]);
+        \local_aicourseindex\notes::set((int) $course->id, 'Office hours: Tuesdays.');
+        \local_aicourseindex\course_data::save((int) $course->id, ['indexedtime' => 456]);
         course_config::set_active_forums((int) $course->id, [(int) $setup['forum']->id => 'auto', (int) $social->id => 'draft']);
 
         $copyid = $this->copy_course($course);
@@ -249,11 +237,11 @@ final class assistant_test extends \advanced_testcase {
         $this->assertSame('explain', $config->helplevel);
         $this->assertEquals(1, $config->reminders);
         $this->assertSame('auto', $config->remindermode);
-        $this->assertSame('Office hours: Tuesdays.', $config->notes);
+        $this->assertSame('Office hours: Tuesdays.', \local_aicourseindex\notes::get($copyid));
         $this->assertEquals(1, $config->summary);
         $this->assertEquals(0, $config->lastsummary);
         $this->assertEquals(0, $config->lastreminder);
-        $this->assertEquals(0, $config->indexedtime);
+        $this->assertSame(0, \local_aicourseindex\content\indexer::last_indexed($copyid));
         $forums = $DB->get_records_menu('forum', ['course' => $copyid], '', 'name, id');
         $this->assertSame(
             [(int) $forums['Questions'] => 'auto', (int) $forums['Social'] => 'draft'],
@@ -262,7 +250,7 @@ final class assistant_test extends \advanced_testcase {
         $this->assertEquals($forums['News'], $config->reminderforumid);
         $this->assertSame([(int) $setup['forum']->id, (int) $social->id], course_config::active_forums((int) $course->id));
 
-        $tasks = \core\task\manager::get_adhoc_tasks('\\local_aiforumassist\\task\\reindex_course');
+        $tasks = \core\task\manager::get_adhoc_tasks('\\local_aicourseindex\\task\\reindex_course');
         $courses = array_map(fn($task) => (int) $task->get_custom_data()->courseid, $tasks);
         $this->assertContains($copyid, $courses);
     }

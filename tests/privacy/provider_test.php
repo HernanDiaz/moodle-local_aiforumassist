@@ -91,7 +91,6 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertSame('published', $data->drafts[0]->status);
         $this->assertSame(get_string('yes'), $data->drafts[0]->youasked);
         $this->assertNull($data->drafts[0]->feedback);
-        $this->assertSame([], $data->decisions);
     }
 
     /**
@@ -111,7 +110,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
 
     /**
      * Deleting the student removes their drafts and the text of the AI calls behind them; deleting the
-     * teacher anonymises their decisions.
+     * teacher anonymises their decisions. AI Course Index anonymises the teacher's entries in the log.
      */
     public function test_delete_for_users(): void {
         global $DB;
@@ -121,28 +120,23 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
 
         provider::delete_data_for_user(new approved_contextlist($this->setup['student'], 'local_aiforumassist', [$context->id]));
         $this->assertSame(0, $DB->count_records('local_aiforumassist_draft', ['authorid' => $student]));
-        $call = $DB->get_record('local_aiforumassist_log', ['draftid' => $this->draft->id, 'action' => 'answer'], '*', MUST_EXIST);
+        $call = $DB->get_record('local_aicourseindex_log', [
+            'component' => 'local_aiforumassist', 'itemid' => $this->draft->id, 'action' => 'answer',
+        ], '*', MUST_EXIST);
         $this->assertNull($call->prompt);
         $this->assertNull($call->response);
 
-        $plugin = $this->getDataGenerator()->get_plugin_generator('local_aiforumassist');
-        $plugin->stub_ai([$plugin->ai_answer()]);
-        responder::preview($this->setup['course'], 'What does dropout do?', $teacher);
         provider::delete_data_for_users(new approved_userlist($context, 'local_aiforumassist', [$teacher]));
-        $this->assertSame(0, $DB->count_records('local_aiforumassist_log', ['userid' => $teacher]));
+        $this->assertSame(0, $DB->count_records('local_aiforumassist_draft', ['decidedby' => $teacher]));
         $this->assertSame(0, $DB->count_records('local_aiforumassist_course', ['usermodified' => $teacher]));
-        $preview = $DB->get_record('local_aiforumassist_log', ['action' => 'preview'], '*', MUST_EXIST);
-        $this->assertNull($preview->prompt);
-        $this->assertNull($preview->response);
     }
 
     /**
-     * Deleting a course's data removes its drafts and log.
+     * Deleting a course's data removes its drafts.
      */
     public function test_delete_all_in_context(): void {
         global $DB;
         provider::delete_data_for_all_users_in_context(\context_course::instance($this->setup['course']->id));
         $this->assertSame(0, $DB->count_records('local_aiforumassist_draft'));
-        $this->assertSame(0, $DB->count_records('local_aiforumassist_log'));
     }
 }

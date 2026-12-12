@@ -16,7 +16,7 @@
 
 namespace local_aiforumassist;
 
-use local_aiforumassist\content\retriever;
+use local_aicourseindex\content\retriever;
 
 /**
  * The weekly summary for teachers who chose it instead of a notification for each answer: what the assistant

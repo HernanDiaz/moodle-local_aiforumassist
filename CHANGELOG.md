@@ -1,9 +1,40 @@
 # Changelog
 
-All notable changes to `local_aiforumassist` (AI Forum Assistant) are documented
-here. The format follows [Keep a Changelog](https://keepachangelog.com/),
-versions follow Moodle's `YYYYMMDDXX` plugin-version convention with a
-parallel semantic-style release name.
+All notable changes to `local_aiforumassist` (AI Forum Pro, called AI Forum
+Assistant until v0.5) are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/), versions follow Moodle's
+`YYYYMMDDXX` plugin-version convention with a parallel semantic-style release
+name.
+
+## [v0.6.0-beta] — 2026-12-12
+
+The plugin is now **AI Forum Pro**, and what it shares with the coming AI
+course plugins moves to a new plugin it needs, **AI Course Index**
+(`local_aicourseindex`). Nothing changes for teachers and students.
+
+### Changed
+
+- New name: AI Forum Pro. The component stays `local_aiforumassist`, so
+  upgrading keeps everything.
+- Moved to AI Course Index: the index of the course materials (and the report
+  of what it could read), the teacher's notes, the log of AI calls and its
+  retention, the removal of students' names, and the assistant's user, name
+  and picture. Their site settings are now under *Local plugins > AI Course
+  Index*; the AI Forum Pro settings page links to them.
+- AI Forum Pro tells AI Course Index which courses need their index (those
+  where the assistant answers questions) through the hook
+  `\local_aicourseindex\hook\courses_in_use`.
+- Course backups: the notes travel with AI Course Index. Backups made with
+  v0.5 still bring their notes back.
+- Uninstalling AI Forum Pro no longer deletes the assistant's user: it belongs
+  to AI Course Index.
+
+### Upgrade
+
+- Install AI Course Index with this version (Moodle asks for it). It is
+  installed first and takes over the assistant's user, so its posts keep
+  their author; then this upgrade copies the index, the notes, the log and the
+  assistant's settings and picture to it and drops them here.
 
 ## [v0.5.0-beta] — 2026-12-12
 

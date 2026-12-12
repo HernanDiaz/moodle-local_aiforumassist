@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Site settings of AI Forum Assistant: Site administration > Plugins > Local plugins > AI Forum Assistant.
+ * Site settings of AI Forum Pro: Site administration > Plugins > Local plugins > AI Forum Pro.
  *
  * @package    local_aiforumassist
  * @copyright  2026 Hernán Díaz
@@ -25,7 +25,6 @@
 defined('MOODLE_INTERNAL') || die();
 
 if ($hassiteconfig) {
-    require_once($CFG->dirroot . '/local/aiforumassist/lib.php');   // The callback of the assistant's settings.
     $settings = new admin_settingpage('local_aiforumassist_settings', get_string('pluginname', 'local_aiforumassist'));
 
     $settings->add(new admin_setting_heading(
@@ -40,25 +39,12 @@ if ($hassiteconfig) {
         get_string('setting_enabled_desc', 'local_aiforumassist'),
         1
     ));
-    $settings->add(new admin_setting_configcheckbox(
-        'local_aiforumassist/redactnames',
-        get_string('setting_redactnames', 'local_aiforumassist'),
-        get_string('setting_redactnames_desc', 'local_aiforumassist'),
-        1
-    ));
     $settings->add(new admin_setting_configtext(
         'local_aiforumassist/dailylimit',
         get_string('setting_dailylimit', 'local_aiforumassist'),
         get_string('setting_dailylimit_desc', 'local_aiforumassist'),
         50,
         PARAM_INT
-    ));
-    $settings->add(new admin_setting_configduration(
-        'local_aiforumassist/logretention',
-        get_string('setting_logretention', 'local_aiforumassist'),
-        get_string('setting_logretention_desc', 'local_aiforumassist'),
-        \local_aiforumassist\audit::DEFAULT_RETENTION,
-        DAYSECS
     ));
     $settings->add(new admin_setting_configcheckbox(
         'local_aiforumassist/forcenote',
@@ -76,32 +62,15 @@ if ($hassiteconfig) {
         6
     ));
 
-    // The assistant's user: name and picture (Tiko the fox by default).
+    // The assistant's name and picture, name removal and log retention are shared with the other AI course plugins.
     $settings->add(new admin_setting_heading(
-        'local_aiforumassist/assistantheading',
-        get_string('setting_assistant_heading', 'local_aiforumassist'),
-        get_string('setting_assistant_heading_desc', 'local_aiforumassist')
+        'local_aiforumassist/sharedheading',
+        get_string('setting_shared_heading', 'local_aiforumassist'),
+        get_string('setting_shared_heading_desc', 'local_aiforumassist', (new moodle_url(
+            '/admin/settings.php',
+            ['section' => 'local_aicourseindex_settings']
+        ))->out())
     ));
-    $setting = new admin_setting_configtext(
-        'local_aiforumassist/assistantname',
-        get_string('setting_assistantname', 'local_aiforumassist'),
-        get_string('setting_assistantname_desc', 'local_aiforumassist'),
-        \local_aiforumassist\tiko::DEFAULT_NAME,
-        PARAM_TEXT,
-        30
-    );
-    $setting->set_updatedcallback('local_aiforumassist_assistant_updated');
-    $settings->add($setting);
-    $setting = new admin_setting_configstoredfile(
-        'local_aiforumassist/assistantpicture',
-        get_string('setting_assistantpicture', 'local_aiforumassist'),
-        get_string('setting_assistantpicture_desc', 'local_aiforumassist'),
-        \local_aiforumassist\tiko::PICTURE_AREA,
-        0,
-        ['maxfiles' => 1, 'accepted_types' => ['.png', '.jpg', '.jpeg', '.gif']]
-    );
-    $setting->set_updatedcallback('local_aiforumassist_assistant_updated');
-    $settings->add($setting);
 
     // Where the assistant is available. Both empty = every course.
     $settings->add(new admin_setting_heading(
