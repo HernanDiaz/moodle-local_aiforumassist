@@ -28,6 +28,12 @@ if ($hassiteconfig) {
     require_once($CFG->dirroot . '/local/aiforumassist/lib.php');   // The callback of the assistant's settings.
     $settings = new admin_settingpage('local_aiforumassist_settings', get_string('pluginname', 'local_aiforumassist'));
 
+    $settings->add(new admin_setting_heading(
+        'local_aiforumassist/responsibility',
+        '',
+        get_string('setting_responsibility', 'local_aiforumassist')
+    ));
+
     $settings->add(new admin_setting_configcheckbox(
         'local_aiforumassist/enabled',
         get_string('setting_enabled', 'local_aiforumassist'),

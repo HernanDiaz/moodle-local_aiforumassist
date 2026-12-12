@@ -1,6 +1,6 @@
 # AI Forum Assistant for Moodle
 
-> **Alpha (v0.4).** It works on a test site; try it in a test course before using it with students.
+> **Beta (v0.5).** Try it in a test course before using it with students. It is free software, provided as is, without any warranty: see [Limitations and responsibility](#limitations-and-responsibility).
 
 AI Forum Assistant helps teachers look after their course forums with Moodle's AI subsystem:
 
@@ -61,6 +61,14 @@ Uninstalling the plugin deletes its tables and the assistant's user; posts it wr
 
 If you publish a privacy policy, add something like: *"In some course forums, an AI assistant reads students' posts and prepares answers from the course materials. The posts of each discussion are sent to [your AI provider], [with students' names removed], and what is sent is kept in the site's log for [30 days]. Teachers see everything the assistant writes."*
 
+## Limitations and responsibility
+
+- **The AI can be wrong.** By default a teacher reviews each answer before students see it. A teacher who lets Tiko answer by itself in a forum chooses to publish AI answers without review, and should read them; under each one, the student can ask for a teacher.
+- **It is not meant to grade or assess students**, and should not be used for that. It answers questions about the course and writes reminders.
+- **It is not a channel for personal or urgent matters.** It passes posts about a personal difficulty to the teacher when it recognises them, but it can miss some. Tell students where to go for wellbeing, health or emergencies.
+- **Your site is responsible for the data.** The plugin runs on your site and sends posts to the AI provider your site configures; the plugin's author receives no data. Your institution decides what is sent and is responsible for it under data protection law: choose a provider whose terms suit you (where it keeps the data, whether it trains on it, the minimum age of its users), tell students (the forum notice helps; see *Privacy policy* above) and keep the log only as long as you need it.
+- **No warranty.** It is free software under the GNU GPL v3 or later, provided "as is", without any warranty, to the extent permitted by law (sections 15 and 16 of the licence). Questions and bug reports are welcome in [GitHub issues](https://github.com/HernanDiaz/moodle-local_aiforumassist/issues), answered when the author can.
+
 ## Requirements
 
 - Moodle 4.5 or later (it uses the AI subsystem introduced in 4.5).
@@ -72,7 +80,7 @@ The design of the first versions (in Spanish) is in [docs/diseno-v0.md](docs/dis
 
 ## Tests
 
-41 PHPUnit tests: indexing, the report of what it could read, and search; deadlines; question detection; the whole answer pipeline with a stub AI provider (drafts, answers posted by the assistant, graded tasks, questions outside the materials, rate limits, the daily limit); forum modes; @mentions and #noIA; feedback and asking for a teacher; repeated questions; the language of the answer; the teacher's notes; trying the assistant; the weekly summary; the waiting time; publishing and discarding; reminders; the assistant's user, name and picture; the forum notice; non-editing teachers; uninstalling; backup and restore; and the privacy provider.
+42 PHPUnit tests: indexing, the report of what it could read, and search; deadlines; question detection; the whole answer pipeline with a stub AI provider (drafts, answers posted by the assistant, graded tasks, questions outside the materials, rate limits, the daily limit); forum modes; @mentions and #noIA; feedback and asking for a teacher; repeated questions; the language of the answer; the teacher's notes; trying the assistant; the weekly summary; the waiting time; publishing and discarding; reminders; the assistant's user, name and picture; the forum notice; the log retention; the marking of AI text; non-editing teachers; uninstalling; backup and restore; and the privacy provider.
 
 ## License
 

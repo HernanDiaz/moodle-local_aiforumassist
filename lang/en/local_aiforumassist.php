@@ -181,6 +181,7 @@ $string['setting_logretention'] = 'Keep the text sent to the AI';
 $string['setting_logretention_desc'] = 'How long the log keeps the text sent to the AI (students\' posts, with names replaced when that setting is on) and the AI\'s response. After that they are removed; the date and what happened stay. 0 = keep them.';
 $string['setting_redactnames'] = 'Keep students\' names away from the AI';
 $string['setting_redactnames_desc'] = 'Before a forum discussion is sent to the AI provider, students\' names, email addresses, usernames and ID numbers are replaced with [STUDENT].';
+$string['setting_responsibility'] = 'The AI can be wrong, and this plugin is provided as is, without any warranty (GNU GPL v3 or later). It runs on this site and sends students\' posts to the AI provider configured here; the plugin\'s author receives no data. Your institution is responsible for that data: choose a provider whose terms suit you, tell students (the forum notice helps) and mention it in your privacy policy. It is not meant to grade or assess students, and it is not a channel for personal or urgent matters.';
 $string['settings_ainote'] = 'Add "Prepared with the help of AI"';
 $string['settings_ainote_help'] = 'Adds that line to the replies you publish from a draft. Not required when you review the reply yourself, but some institutions ask for it.';
 $string['settings_answers'] = 'Answers to questions';

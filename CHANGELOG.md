@@ -5,6 +5,24 @@ here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow Moodle's `YYYYMMDDXX` plugin-version convention with a
 parallel semantic-style release name.
 
+## [v0.5.0-beta] — 2026-12-12
+
+First beta.
+
+### Added
+
+- **Limitations and responsibility.** A new section of the README, and a
+  short text at the top of the site settings, say what the plugin is and
+  is not: the AI can be wrong; it is provided as is, without any warranty
+  (GNU GPL v3 or later); it runs on the site and sends posts to the site's
+  AI provider, so the institution is responsible for that data; it is not
+  meant to grade or assess students, nor a channel for personal or urgent
+  matters.
+
+### Changed
+
+- Maturity: beta.
+
 ## [v0.4.5-alpha] — 2026-12-12
 
 From a review of what the plugin does with personal data, and of the EU AI

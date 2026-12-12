@@ -181,6 +181,7 @@ $string['setting_logretention'] = 'Guardar el texto enviado a la IA';
 $string['setting_logretention_desc'] = 'Cuánto tiempo guarda el registro el texto enviado a la IA (los mensajes de los alumnos, con los nombres sustituidos si ese ajuste está activado) y la respuesta de la IA. Después se borran; se conservan la fecha y lo que ocurrió. 0 = guardarlos siempre.';
 $string['setting_redactnames'] = 'No enviar los nombres de los alumnos a la IA';
 $string['setting_redactnames_desc'] = 'Antes de enviar una discusión del foro al proveedor de IA, se sustituyen el nombre, el correo, el nombre de usuario y el número de ID de los alumnos por [STUDENT].';
+$string['setting_responsibility'] = 'La IA puede equivocarse, y este plugin se ofrece tal cual, sin ninguna garantía (GNU GPL v3 o posterior). Funciona en este sitio y envía los mensajes de los alumnos al proveedor de IA configurado aquí; el autor del plugin no recibe ningún dato. Tu institución es responsable de esos datos: elige un proveedor cuyas condiciones te encajen, informa a los alumnos (el aviso del foro ayuda) y menciónalo en tu política de privacidad. No está pensado para calificar ni evaluar a los alumnos, ni es un canal para asuntos personales o urgentes.';
 $string['settings_ainote'] = 'Añadir "Preparada con ayuda de IA"';
 $string['settings_ainote_help'] = 'Añade esa línea a las respuestas que publiques desde un borrador. No es obligatoria cuando revisas tú la respuesta, pero algunas instituciones la piden.';
 $string['settings_answers'] = 'Respuestas a las dudas';
