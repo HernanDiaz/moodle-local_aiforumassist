@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_aiforumassist';
-$plugin->version   = 2026121200;
+$plugin->version   = 2026121201;
 $plugin->requires  = 2024100700; // Moodle 4.5: the AI subsystem.
 $plugin->maturity  = MATURITY_ALPHA;
 $plugin->release   = 'v0.4.4-alpha';

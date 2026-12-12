@@ -79,8 +79,8 @@ class prompt {
             . "3. If the post is not a question or a request for help (a greeting, thanks, the student's own opinion,\n"
             . "   an announcement), set \"is_question\" to false. A question about something outside the course, or one\n"
             . "   that asks for your opinion, is still a question. If the student tells of a personal difficulty\n"
-            . "   (stress, health, thinking of leaving the course), set \"is_question\" to true and \"answerable\" to\n"
-            . "   false, so that the teacher answers.\n"
+            . "   (stress, health, thinking of leaving the course), set \"personal\" to true and leave \"answer\" empty: a\n"
+            . "   teacher answers that.\n"
             . "4. " . $help . "\n"
             . "5. Write the answer in the language with code \"" . $language . "\", the language of the course, even when\n"
             . "   the post is in another language. Use a friendly, clear tone, address the student\n"
@@ -115,7 +115,7 @@ class prompt {
 
         $out .= "=== OUTPUT ===\n"
             . "Return only a JSON object, with no text before or after it and no code fences:\n"
-            . '{"is_question": true, "answerable": true, "graded_task_request": false, '
+            . '{"is_question": true, "answerable": true, "graded_task_request": false, "personal": false, '
             . '"answer": "...", "sources": ["S1", "A42"]}' . "\n"
             . "In \"answer\", separate paragraphs with a blank line; plain text, no Markdown.\n";
         return $out;

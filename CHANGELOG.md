@@ -44,7 +44,8 @@ From a battery of realistic test posts, without and with the AI (all made up).
   outside the course, is no longer taken for "not a question" (which told
   nobody); it goes to the teacher. A post about a personal difficulty
   (stress, health, thinking of leaving the course) goes to the teacher
-  too.
+  too, with its own reason ("the student tells of a personal
+  difficulty"), and is not offered for Tiko's notes.
 
 ### Fixed
 

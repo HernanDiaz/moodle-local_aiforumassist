@@ -121,7 +121,8 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * A request for the solution of graded work, or a question the materials do not answer, goes to the teacher without a draft.
+     * A request for the solution of graded work, a question the materials do not answer, or a post about a personal
+     * difficulty, goes to the teacher without a draft.
      */
     public function test_questions_the_assistant_hands_to_the_teacher(): void {
         global $DB;
@@ -130,17 +131,21 @@ final class question_test extends \advanced_testcase {
         $setup = $plugin->create_course_with_forum();
         $graded = $plugin->create_question($setup['forum'], $setup['student'], 'Lab', '<p>Can someone share the solved lab?</p>');
         $unknown = $plugin->create_question($setup['forum'], $setup['student'], 'Exam', '<p>Is there an exam in June?</p>');
+        $personal = $plugin->create_question($setup['forum'], $setup['student'], 'Help', '<p>I am stressed, I may quit</p>');
         $plugin->stub_ai([
             $plugin->ai_answer(['answerable' => false, 'graded_task_request' => true, 'answer' => '']),
             $plugin->ai_answer(['answerable' => false, 'answer' => '']),
+            $plugin->ai_answer(['is_question' => false, 'personal' => true, 'answer' => '']),
         ]);
 
         $this->assertSame(responder::NEEDS_TEACHER, responder::process((int) $graded->firstpost));
         $this->assertSame(responder::NEEDS_TEACHER, responder::process((int) $unknown->firstpost));
+        $this->assertSame(responder::NEEDS_TEACHER, responder::process((int) $personal->firstpost));
 
         $reason = fn($discussion) => $DB->get_field('local_aiforumassist_draft', 'reason', ['postid' => $discussion->firstpost]);
         $this->assertSame('graded_task', $reason($graded));
         $this->assertSame('not_in_materials', $reason($unknown));
+        $this->assertSame('personal', $reason($personal));
         $this->assertNull($DB->get_field('local_aiforumassist_draft', 'message', ['postid' => $unknown->firstpost]));
     }
 
