@@ -29,7 +29,7 @@ Students can steer the assistant:
 
 When a question was already answered in an earlier discussion of the course (by a teacher, or by Tiko without anyone asking for a teacher), the assistant links to that discussion instead of answering again, without an AI call. Only a question with the same words counts (leaving out greetings and common words, but not question words or "not", so "when is the exam" and "where is the exam" are different questions), and with the same numbers ("lab 2" and "lab 3" are different too). The student can write @Tiko if theirs is a different question.
 
-Teachers can **try the assistant** (*Try Tiko* in the panel): they ask a question as a student would and see the answer and the fragments it read, without posting anything. Each try is one AI call, which does not count for the daily limit.
+Teachers can **try the assistant** (*Try Tiko* in the panel): they ask a question as a student would and see the answer and the fragments it read, without posting anything.
 
 Student names, email addresses, usernames and ID numbers are replaced with `[STUDENT]` before anything is sent to the AI (site setting, on by default). Every AI call is logged.
 
