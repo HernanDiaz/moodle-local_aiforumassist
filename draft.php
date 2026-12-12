@@ -77,7 +77,10 @@ if ($data = $form->get_data()) {
     $type = \core\output\notification::NOTIFY_SUCCESS;
     if ($draft->kind === 'question' && !empty($data->addtonotes)) {
         $post = $DB->get_record('forum_posts', ['id' => $draft->postid]);
-        $question = $post ? $post->subject . '. ' . html_to_text($post->message, 0, false) : $draft->subject;
+        // The subject, with a full stop unless it already ends a sentence ("¿Cuánto cuentan?"), then the message.
+        $subject = $post ? rtrim($post->subject) : '';
+        $subject .= preg_match('/[.?!:;…]$/u', $subject) ? ' ' : '. ';
+        $question = $post ? $subject . html_to_text($post->message, 0, false) : $draft->subject;
         $answer = html_to_text($data->message['text'], 0, false);
         $name = \local_aiforumassist\tiko::name();
         if (\local_aicourseindex\notes::add_answer($course->id, $question, $answer, (int) $draft->authorid)) {
