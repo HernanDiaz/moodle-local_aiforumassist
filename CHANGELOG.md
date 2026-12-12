@@ -5,6 +5,40 @@ here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow Moodle's `YYYYMMDDXX` plugin-version convention with a
 parallel semantic-style release name.
 
+## [v0.4.5-alpha] — 2026-12-12
+
+From a review of what the plugin does with personal data, and of the EU AI
+Act's transparency rules.
+
+### Added
+
+- **The log forgets the texts.** The text sent to the AI (students' posts,
+  with names replaced) and the AI's response are removed from the log
+  after 30 days by a nightly task; the course, action, draft, tokens and
+  date stay, so the daily limit and the history still work. New site
+  setting *Keep the text sent to the AI* (0 keeps them).
+- **AI text marked for machines** (AI Act, article 50(2)). In what Tiko
+  posts by itself (answers and reminders), the AI's text is wrapped in an
+  element with the class `local-aiforumassist-ai-generated` (Moodle keeps
+  classes when it cleans a post, not data attributes), and the post gets
+  the tag *ai-generated* when the site uses tags. A link to an earlier
+  discussion is not AI text and is not marked. Answers a teacher reviews
+  and publishes are not marked, as before.
+
+### Changed
+
+- **The notice says what is sent.** Since v0.4.4 every new discussion
+  goes to the AI, not only questions, so the forum notice and the page
+  that explains it say "the posts of each discussion are sent to the AI
+  service" instead of "questions and their discussion".
+- **No label about a student's personal difficulty.** A post about
+  stress, health or leaving the course still goes to the teacher, but the
+  draft's reason is now the neutral "Better answered by a teacher"
+  (`for_teacher`), and so is the AI's field, so nothing stored says why.
+  Drafts with the old reason `personal` are converted on upgrade.
+- The privacy metadata lists the AI's response kept in the log.
+- 42 PHPUnit tests.
+
 ## [v0.4.4-alpha] — 2026-12-12
 
 From a battery of realistic test posts, without and with the AI (all made up).

@@ -47,6 +47,13 @@ if ($hassiteconfig) {
         50,
         PARAM_INT
     ));
+    $settings->add(new admin_setting_configduration(
+        'local_aiforumassist/logretention',
+        get_string('setting_logretention', 'local_aiforumassist'),
+        get_string('setting_logretention_desc', 'local_aiforumassist'),
+        \local_aiforumassist\audit::DEFAULT_RETENTION,
+        DAYSECS
+    ));
     $settings->add(new admin_setting_configcheckbox(
         'local_aiforumassist/forcenote',
         get_string('setting_forcenote', 'local_aiforumassist'),

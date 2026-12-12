@@ -26,6 +26,9 @@ use local_aiforumassist\ai\result;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class audit {
+    /** @var int Default time the log keeps the text sent to the AI and its response: 30 days. */
+    public const DEFAULT_RETENTION = 30 * 86400;
+
     /**
      * Record an AI call.
      *
@@ -79,6 +82,33 @@ class audit {
             'courseid' => $draft->courseid, 'draftid' => $draft->id, 'userid' => $userid, 'action' => $action,
             'durationms' => 0, 'timecreated' => time(),
         ]);
+    }
+
+    /**
+     * Remove the text sent to the AI and the AI's response from log entries older than the site's retention time.
+     * The rest of each entry (course, action, draft, tokens, time) stays, for the daily limit and the history.
+     *
+     * @param int $now Current time.
+     * @return int Entries whose texts were removed.
+     */
+    public static function forget_old(int $now): int {
+        global $DB;
+        $keep = get_config('local_aiforumassist', 'logretention');
+        $keep = $keep === false ? self::DEFAULT_RETENTION : (int) $keep;
+        if ($keep <= 0) {
+            return 0;
+        }
+        $params = ['before' => $now - $keep];
+        $count = $DB->count_records_select(
+            'local_aiforumassist_log',
+            'timecreated < :before AND (prompt IS NOT NULL OR response IS NOT NULL)',
+            $params
+        );
+        if ($count) {
+            $DB->set_field_select('local_aiforumassist_log', 'prompt', null, 'timecreated < :before', $params);
+            $DB->set_field_select('local_aiforumassist_log', 'response', null, 'timecreated < :before', $params);
+        }
+        return $count;
     }
 
     /**

@@ -19,7 +19,6 @@ namespace local_aiforumassist\reminder;
 use local_aiforumassist\availability;
 use local_aiforumassist\notifier;
 use local_aiforumassist\publisher;
-use local_aiforumassist\tiko;
 
 /**
  * Decides which courses are due their weekly reminder and prepares it: posted by Tiko in automatic
@@ -84,8 +83,7 @@ class scheduler {
             return 'nothing_due';
         }
         if ($config->remindermode === 'auto') {
-            $message = $reminder['message'] . publisher::note((int) $course->id, 'tikonote_reminder');
-            publisher::post_discussion($forum, $reminder['subject'], $message, tiko::user_id());
+            publisher::autopost_reminder($forum, $reminder['subject'], $reminder['message']);
             return 'posted';
         }
         $draft = (object) [

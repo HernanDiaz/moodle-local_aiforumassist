@@ -28,6 +28,7 @@ use local_aiforumassist\reminder\scheduler;
  * @category   test
  * @copyright  2026 Hernán Díaz
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_aiforumassist\audit
  * @covers     \local_aiforumassist\observer
  * @covers     \local_aiforumassist\publisher
  * @covers     \local_aiforumassist\notifier
@@ -116,7 +117,11 @@ final class workflow_test extends \advanced_testcase {
         $this->assertEquals(tiko::user_id(), $post->userid);
         $this->assertEquals($question->firstpost, $post->parent);
         $this->assertSame('Re: Dropout', $post->subject);
-        $this->assertStringStartsWith('<p>Dropout switches off random neurons while training.</p>', $post->message);
+        // The AI's text is marked for machines (EU AI Act, article 50(2)).
+        $marked = '<div class="' . publisher::AI_CLASS . '"><p>Dropout switches off random neurons while training.</p>';
+        $this->assertStringStartsWith($marked, $post->message);
+        $tags = \core_tag_tag::get_item_tags_array('mod_forum', 'forum_posts', $post->id);
+        $this->assertSame([publisher::AI_TAG], array_values($tags));
         $note = '<p><em>' . get_string('tikonote_answer', 'local_aiforumassist', tiko::name()) . '</em></p>';
         $this->assertStringContainsString($note, $post->message);
         // The student who asked can say whether it helped, or ask for a teacher.
@@ -202,6 +207,7 @@ final class workflow_test extends \advanced_testcase {
         $this->assertEquals($first->firstpost, $post->parent);
         $this->assertSame('Re: Dropout', $post->subject);
         $this->assertSame('<p>Dropout switches off neurons.</p><p><em>Prepared with the help of AI.</em></p>', $post->message);
+        $this->assertSame([], \core_tag_tag::get_item_tags_array('mod_forum', 'forum_posts', $postid));
 
         $draft = $DB->get_record('local_aiforumassist_draft', ['id' => $draft->id]);
         $this->assertSame('published', $draft->status);
@@ -288,7 +294,39 @@ final class workflow_test extends \advanced_testcase {
         $message = $DB->get_field('forum_posts', 'message', ['id' => $discussion->firstpost]);
         $note = '<p><em>' . get_string('tikonote_reminder', 'local_aiforumassist', tiko::name()) . '</em></p>';
         $this->assertStringEndsWith($note, $message);
+        $this->assertStringStartsWith('<div class="' . publisher::AI_CLASS . '">', $message);
+        $tags = \core_tag_tag::get_item_tags_array('mod_forum', 'forum_posts', $discussion->firstpost);
+        $this->assertSame([publisher::AI_TAG], array_values($tags));
         $this->assertSame([], $this->queued_answers());
+    }
+
+    /**
+     * The text sent to the AI and its response leave the log after the site's retention time; the rest stays.
+     */
+    public function test_old_prompts_are_forgotten(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $now = time();
+        $entry = fn(int $age): int => (int) $DB->insert_record('local_aiforumassist_log', (object) [
+            'courseid' => $course->id, 'draftid' => 0, 'userid' => 0, 'action' => 'answer', 'prompthash' => 'x',
+            'prompt' => 'What is dropout?', 'response' => '{"answer": "It switches off neurons."}', 'durationms' => 0,
+            'timecreated' => $now - $age,
+        ]);
+        $old = $entry(31 * DAYSECS);
+        $recent = $entry(29 * DAYSECS);
+
+        $this->assertSame(1, audit::forget_old($now));
+        $this->assertNull($DB->get_field('local_aiforumassist_log', 'prompt', ['id' => $old]));
+        $this->assertNull($DB->get_field('local_aiforumassist_log', 'response', ['id' => $old]));
+        $this->assertSame('answer', $DB->get_field('local_aiforumassist_log', 'action', ['id' => $old]));
+        $this->assertSame('What is dropout?', $DB->get_field('local_aiforumassist_log', 'prompt', ['id' => $recent]));
+        $this->assertSame(0, audit::forget_old($now));
+
+        // 0 keeps them.
+        set_config('logretention', 0, 'local_aiforumassist');
+        $this->assertSame(0, audit::forget_old($now + 60 * DAYSECS));
+        $this->assertSame('What is dropout?', $DB->get_field('local_aiforumassist_log', 'prompt', ['id' => $recent]));
     }
 
     /**

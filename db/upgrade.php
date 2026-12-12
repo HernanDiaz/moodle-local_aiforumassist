@@ -103,5 +103,11 @@ function xmldb_local_aiforumassist_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121100, 'local', 'aiforumassist');
     }
 
+    if ($oldversion < 2026121203) {
+        // The reason "personal" becomes the neutral "for_teacher": a draft no longer says why.
+        $DB->set_field('local_aiforumassist_draft', 'reason', 'for_teacher', ['reason' => 'personal']);
+        upgrade_plugin_savepoint(true, 2026121203, 'local', 'aiforumassist');
+    }
+
     return true;
 }

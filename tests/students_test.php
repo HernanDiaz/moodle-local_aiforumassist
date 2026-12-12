@@ -187,6 +187,9 @@ final class students_test extends \advanced_testcase {
         $post = $DB->get_record('forum_posts', ['id' => $draft->publishedpostid], '*', MUST_EXIST);
         $this->assertStringContainsString('discuss.php?d=' . $first->id, $post->message);
         $this->assertStringContainsString('reply here with @Tiko and I will answer it', $post->message);
+        // A link to an earlier discussion is not the AI's text: no mark for machines.
+        $this->assertStringNotContainsString(publisher::AI_CLASS, $post->message);
+        $this->assertSame([], \core_tag_tag::get_item_tags_array('mod_forum', 'forum_posts', $post->id));
 
         // Another lab is another question, and a discussion pointed elsewhere is no answer to point to.
         $text = '<p>How does dropout reduce overfitting in lab 3?</p>';

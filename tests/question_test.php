@@ -114,6 +114,7 @@ final class question_test extends \advanced_testcase {
         $this->assertStringNotContainsString('Soler', $ai->prompts[0]);
         $this->assertStringContainsString('If they answer only part of the question, answer that part', $ai->prompts[0]);
         $this->assertStringContainsString('If the student tells of a personal difficulty', $ai->prompts[0]);
+        $this->assertStringContainsString('"for_teacher": false', $ai->prompts[0]);
         $this->assertSame(1, $DB->count_records('local_aiforumassist_log', ['draftid' => $draft->id]));
 
         // The teacher is told there is a draft to review.
@@ -135,7 +136,7 @@ final class question_test extends \advanced_testcase {
         $plugin->stub_ai([
             $plugin->ai_answer(['answerable' => false, 'graded_task_request' => true, 'answer' => '']),
             $plugin->ai_answer(['answerable' => false, 'answer' => '']),
-            $plugin->ai_answer(['is_question' => false, 'personal' => true, 'answer' => '']),
+            $plugin->ai_answer(['is_question' => false, 'for_teacher' => true, 'answer' => '']),
         ]);
 
         $this->assertSame(responder::NEEDS_TEACHER, responder::process((int) $graded->firstpost));
@@ -145,7 +146,7 @@ final class question_test extends \advanced_testcase {
         $reason = fn($discussion) => $DB->get_field('local_aiforumassist_draft', 'reason', ['postid' => $discussion->firstpost]);
         $this->assertSame('graded_task', $reason($graded));
         $this->assertSame('not_in_materials', $reason($unknown));
-        $this->assertSame('personal', $reason($personal));
+        $this->assertSame('for_teacher', $reason($personal));
         $this->assertNull($DB->get_field('local_aiforumassist_draft', 'message', ['postid' => $unknown->firstpost]));
     }
 

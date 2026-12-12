@@ -30,7 +30,7 @@ use local_aiforumassist\tiko;
 
 /**
  * Turns a student's forum question into an answer, or into a notice that the question needs the teacher
- * (not in the materials, a graded task, a personal difficulty, the AI failed, the daily limit).
+ * (not in the materials, a graded task, better for a teacher, the AI failed, the daily limit).
  *
  * In forums where the teacher reviews the answers, the answer is a draft the teacher publishes. In forums where
  * the assistant answers by itself, it posts the answer straight away, unless a teacher has already taken part in
@@ -156,8 +156,9 @@ class responder {
             audit::set_draft($logid, $draftid);
             return self::NEEDS_TEACHER;
         }
-        if ($answer->personal) {
-            $draftid = self::store_question($course, $discussion, $post, 'personal');
+        // A personal difficulty: the draft says only that a teacher should answer, not why.
+        if ($answer->forteacher) {
+            $draftid = self::store_question($course, $discussion, $post, 'for_teacher');
             audit::set_draft($logid, $draftid);
             return self::NEEDS_TEACHER;
         }
@@ -193,7 +194,7 @@ class responder {
      * @param string $question The question, as a student would write it (plain text).
      * @param int $userid The teacher trying it.
      * @return \stdClass duplicate (earlier discussion it would point to, or null), outcome (answer | not_question |
-     *     personal | graded_task | not_in_materials | ai_error), html (the answer with its sources), fragments (titles of the
+     *     for_teacher | graded_task | not_in_materials | ai_error), html (the answer with its sources), fragments (titles of the
      *     excerpts sent to the AI), error (or null).
      */
     public static function preview(\stdClass $course, string $question, int $userid): \stdClass {
@@ -220,8 +221,8 @@ class responder {
         if (!$answer) {
             return $out;
         }
-        if ($answer->personal) {
-            $out->outcome = 'personal';
+        if ($answer->forteacher) {
+            $out->outcome = 'for_teacher';
         } else if (!$answer->isquestion) {
             $out->outcome = 'not_question';
         } else if ($answer->gradedtask) {
@@ -470,7 +471,7 @@ class responder {
      * @param \stdClass $course Course.
      * @param \stdClass $discussion Discussion.
      * @param \stdClass $post The student's post.
-     * @param string $reason not_in_materials | graded_task | personal | ai_error | daily_limit.
+     * @param string $reason not_in_materials | graded_task | for_teacher | ai_error | daily_limit.
      * @return int Draft id.
      */
     private static function store_question(\stdClass $course, \stdClass $discussion, \stdClass $post, string $reason): int {

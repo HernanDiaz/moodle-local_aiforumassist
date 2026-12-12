@@ -27,6 +27,12 @@ namespace local_aiforumassist;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class publisher {
+    /** @var string Tag of the posts the assistant writes with the AI, for machines (EU AI Act, article 50(2)). */
+    public const AI_TAG = 'ai-generated';
+
+    /** @var string Class of the element around the text the AI wrote, for machines. */
+    public const AI_CLASS = 'local-aiforumassist-ai-generated';
+
     /**
      * Publish an answer draft as the current user's (the teacher's) reply to the student's post.
      *
@@ -51,7 +57,8 @@ class publisher {
     /**
      * Post an answer draft as the assistant's reply to the student's post, with the fixed note saying it is
      * an AI and the student's choices "It helped" / "I'd rather a teacher answered" (forums where the assistant
-     * answers by itself). The assistant is the author of the post and of its events.
+     * answers by itself). The assistant is the author of the post and of its events. The AI's text is marked for
+     * machines too: an element with a fixed class, and a tag.
      *
      * Only from background tasks: mod_forum writes posts as the current user, so the task acts as the
      * assistant while posting (\core\cron::setup_user(), as tasks do to act for a user) and then goes back.
@@ -66,8 +73,10 @@ class publisher {
         }
         [$parent, $discussion, $forum, , $context] = self::reply_target($draft);
         $language = course_config::language(get_course($forum->course));
-        $message = $draft->message . self::note($forum->course, 'tikonote_answer', $language)
-            . feedback::links($draft, $language);
+        // A link to an earlier discussion is the plugin's own text, not the AI's.
+        $byai = ($draft->reason ?? null) !== 'duplicate';
+        $message = ($byai ? self::ai_generated($draft->message) : $draft->message)
+            . self::note($forum->course, 'tikonote_answer', $language) . feedback::links($draft, $language);
 
         $previous = $USER;
         \core\cron::setup_user(\core_user::get_user(tiko::user_id(), '*', MUST_EXIST), get_course($forum->course));
@@ -75,6 +84,9 @@ class publisher {
             $postid = self::reply($parent, $discussion, $forum, $context, $draft->subject, $message, 0);
         } finally {
             \core\cron::setup_user($previous);
+        }
+        if ($byai) {
+            self::tag_ai_generated($postid, $context);
         }
 
         self::decided($draft, 'autoposted', $postid, 0);
@@ -202,6 +214,25 @@ class publisher {
     }
 
     /**
+     * Start a discussion with a reminder as the assistant, with the fixed note saying it is an AI (automatic
+     * reminders). Its text is marked for machines, as in the assistant's answers.
+     *
+     * @param \stdClass $forum Row of {forum}.
+     * @param string $subject Subject.
+     * @param string $message The reminder (HTML), without the note.
+     * @return int Id of the new discussion.
+     */
+    public static function autopost_reminder(\stdClass $forum, string $subject, string $message): int {
+        global $DB;
+        $message = self::ai_generated($message) . self::note((int) $forum->course, 'tikonote_reminder');
+        $discussionid = self::post_discussion($forum, $subject, $message, tiko::user_id());
+        $cm = get_coursemodule_from_instance('forum', $forum->id, $forum->course, false, MUST_EXIST);
+        $firstpost = (int) $DB->get_field('forum_discussions', 'firstpost', ['id' => $discussionid]);
+        self::tag_ai_generated($firstpost, \context_module::instance($cm->id));
+        return $discussionid;
+    }
+
+    /**
      * Mark a draft as discarded by the current user (the teacher).
      *
      * @param \stdClass $draft The draft.
@@ -223,6 +254,27 @@ class publisher {
         $lang = $lang ?? course_config::language(get_course($courseid));
         $text = get_string_manager()->get_string($identifier, 'local_aiforumassist', tiko::name(), $lang);
         return '<p><em>' . s($text) . '</em></p>';
+    }
+
+    /**
+     * Mark text the AI wrote so that machines can tell (EU AI Act, article 50(2)): an element with a fixed class,
+     * which Moodle keeps when it cleans the post (it removes data attributes).
+     *
+     * @param string $html The AI's text (HTML).
+     * @return string HTML.
+     */
+    private static function ai_generated(string $html): string {
+        return '<div class="' . self::AI_CLASS . '">' . $html . '</div>';
+    }
+
+    /**
+     * Tag a post as AI-generated, when the site uses tags in forum posts.
+     *
+     * @param int $postid Post.
+     * @param \context_module $context Its forum's context.
+     */
+    private static function tag_ai_generated(int $postid, \context_module $context): void {
+        \core_tag_tag::add_item_tag('mod_forum', 'forum_posts', $postid, $context, self::AI_TAG);
     }
 
     /**

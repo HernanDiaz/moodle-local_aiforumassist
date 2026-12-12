@@ -45,6 +45,16 @@ $tasks = [
         'month'     => '*',
         'dayofweek' => '1',
     ],
+    // Nightly removal of the old texts sent to the AI from the log.
+    [
+        'classname' => '\local_aiforumassist\task\clean_log',
+        'blocking'  => 0,
+        'minute'    => 'R',
+        'hour'      => '4',
+        'day'       => '*',
+        'month'     => '*',
+        'dayofweek' => '*',
+    ],
     // Nightly refresh of the course material indexes.
     [
         'classname' => '\local_aiforumassist\task\refresh_indexes',

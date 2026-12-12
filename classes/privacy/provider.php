@@ -61,6 +61,7 @@ class provider implements
             'userid' => 'privacy:metadata:log:userid',
             'action' => 'privacy:metadata:log:action',
             'prompt' => 'privacy:metadata:log:prompt',
+            'response' => 'privacy:metadata:log:response',
             'timecreated' => 'privacy:metadata:log:timecreated',
         ], 'privacy:metadata:log');
         $collection->add_database_table('local_aiforumassist_course', [

@@ -33,8 +33,8 @@ class answer {
     /** @var bool The student asks for the solution of a graded activity. */
     public bool $gradedtask = false;
 
-    /** @var bool The student tells of a personal difficulty (stress, health, leaving the course): for a teacher. */
-    public bool $personal = false;
+    /** @var bool Better answered by a teacher (the student tells of a personal difficulty). */
+    public bool $forteacher = false;
 
     /** @var string The drafted reply (plain text, paragraphs separated by blank lines). */
     public string $text = '';
@@ -62,7 +62,7 @@ class answer {
         $answer->isquestion = (bool) ($data['is_question'] ?? false);
         $answer->answerable = (bool) ($data['answerable'] ?? false);
         $answer->gradedtask = (bool) ($data['graded_task_request'] ?? false);
-        $answer->personal = (bool) ($data['personal'] ?? false);
+        $answer->forteacher = (bool) ($data['for_teacher'] ?? false);
         $answer->text = self::without_labels(trim((string) ($data['answer'] ?? '')));
         $answer->sources = array_values(array_filter(
             array_map(fn($label) => strtoupper(trim((string) $label)), (array) ($data['sources'] ?? [])),
