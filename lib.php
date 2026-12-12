@@ -45,4 +45,3 @@ function local_aiforumassist_extend_navigation_course(navigation_node $navigatio
         new pix_icon('t/message', '')
     );
 }
-

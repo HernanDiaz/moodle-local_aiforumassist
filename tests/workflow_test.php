@@ -304,5 +304,4 @@ final class workflow_test extends \advanced_testcase {
         $this->assertSame([publisher::AI_TAG], array_values($tags));
         $this->assertSame([], $this->queued_answers());
     }
-
 }

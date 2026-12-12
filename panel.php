@@ -165,4 +165,3 @@ foreach ($drafts as $draft) {
 }
 echo html_writer::table($table);
 echo $OUTPUT->footer();
-

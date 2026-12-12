@@ -213,7 +213,7 @@ class provider implements
 
     /**
      * Drafts made from these users' questions are deleted, with the texts sent to the AI about them; their decisions
- * and settings changes are anonymised.
+     * and settings changes are anonymised.
      *
      * @param int $courseid Course.
      * @param int[] $userids Users.
